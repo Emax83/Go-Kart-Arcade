@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -31,7 +31,6 @@
 
     <!-- Windows Tiles (facoltativo, ma utile) -->
     <meta name="msapplication-TileColor" content="#1a0033">
-    <meta name="msapplication-config" content="/browserconfig.xml">
     <meta name="theme-color" content="#1a0033">
 
     <!-- Open Graph / Facebook -->
@@ -44,149 +43,109 @@
     <meta name="twitter:title" content="Go-Kart Arcade - Gioco di Corse Retrò">
     <meta name="twitter:description" content="Gioco arcade di corse go-kart in stile anni '80. Evita gli ostacoli, raccogli carburante e batti il tuo record!">
    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="css/style.css">
-   
 </head>
 <body>
     <!-- SCHERMATA BENVENUTO -->
     <div id="welcome" class="screen active">
+        <div class="stars"></div>
         <div class="title">
-            <i class="icon">🏁</i> GO-KART<br>ARCADE
+            <span class="title-flag">🏁</span>
+            <span class="title-main">GO-KART</span>
+            <span class="title-sub">ARCADE</span>
         </div>
-        <button class="btn-start" onclick="showScreen('kart-select');">
-            <i class="icon">▶️</i> START
-        </button>
+        <button id="btn-start" class="btn btn-start" type="button">▶ START</button>
         <div id="best-record"></div>
-        <div id="audio-settings"></div>
-        <div class="madeby">
-            <h3>Made with <i class="icon">❤️</i> by <a href="https://www.emax83dev.it">emax83dev</a></h3>
+        <div class="audio-controls">
+            <button class="btn-small audio-toggle" type="button">🔇 AUDIO OFF</button>
+            <button class="btn-small music-btn" type="button" data-music="0">NO MUSICA</button>
+            <button class="btn-small music-btn" type="button" data-music="1">♪ 1</button>
+            <button class="btn-small music-btn" type="button" data-music="2">♪ 2</button>
         </div>
+        <div class="madeby">Made with ❤️ by <a href="https://www.emax83dev.it">emax83dev</a></div>
     </div>
 
     <!-- SELEZIONE KART -->
     <div id="kart-select" class="screen">
-        <h2><i class="icon">🏎️</i> Scegli il tuo Kart</h2>
-        <div class="kart-grid">
-        </div>
+        <h2>🏎️ SCEGLI IL KART</h2>
+        <div class="kart-grid"></div>
         <div class="div-navigation">
-            <button class="btn-back" onclick="showScreen('welcome')">
-                <i class="icon">◄</i> BACK
-            </button>
-            <button class="btn-next" id="kart-next" disabled onclick="showScreen('driver-select')">
-                NEXT <i class="icon">►</i>
-            </button>
+            <button id="kart-back" class="btn btn-back" type="button">◄ BACK</button>
+            <button id="kart-next" class="btn btn-next" type="button" disabled>NEXT ►</button>
         </div>
     </div>
 
     <!-- SELEZIONE PILOTA -->
     <div id="driver-select" class="screen">
-        <h2><i class="icon">👤</i> Scegli il Pilota</h2>
-        <div class="driver-list">
-        </div>
+        <h2>👤 SCEGLI IL PILOTA</h2>
+        <div class="driver-list"></div>
         <div class="div-navigation">
-            <button class="btn-back" onclick="showScreen('kart-select')">
-                <i class="icon">◄</i> BACK
-            </button>
-            <button class="btn-next" id="driver-next" disabled onclick="startGame()">
-                GO GO GO! <i class="icon">🏁</i>
-            </button>
+            <button id="driver-back" class="btn btn-back" type="button">◄ BACK</button>
+            <button id="driver-next" class="btn btn-next" type="button" disabled>NEXT ►</button>
+        </div>
+    </div>
+
+    <!-- SELEZIONE PISTA -->
+    <div id="track-select" class="screen">
+        <h2>🏁 SCEGLI LA PISTA</h2>
+        <div class="track-grid"></div>
+        <div class="div-navigation">
+            <button id="track-back" class="btn btn-back" type="button">◄ BACK</button>
+            <button id="track-next" class="btn btn-next" type="button" disabled>GO! 🏁</button>
         </div>
     </div>
 
     <!-- GIOCO -->
     <div id="game" class="screen">
         <canvas id="game-canvas"></canvas>
-        
-        
-        <div class="game-ui">
-            
-
-            <div id="player-info" class="player-info display-none"></div>
-
-            <div class="game-stats">
-                <div class="stat-item"><i class="icon">📏</i> DISTANZA: <span id="distance">0</span>m</div>
-                <div class="stat-item"><i class="icon">⏱️</i> TEMPO: <span id="time">0:00</span></div>
-                <div class="stat-item"><i class="icon">⚡</i> VELOCITÀ: <span id="speed">0</span> km/h</div>
-            </div>
-
-            <div class="fuel-container">
-                <div class="fuel-label">
-                    <span><i class="icon">⛽</i> FUEL</span>
-                    <span id="fuel-amount">10.0L</span>
-                </div>
-                <div class="fuel-progress">
-                    <div class="fuel-bar" id="fuel-bar" style="width: 100%;"></div>
-                    <div class="fuel-text" id="fuel-percent">100%</div>
-                </div>
-            </div>
-
-
-        </div>
+        <button class="control-btn pause" id="pause-btn" type="button" aria-label="Pausa">❚❚</button>
         <div class="controls">
-            <button class="control-btn" id="left-btn">
-                <i class="icon">◄</i>
-            </button>
-            <button class="control-btn" id="turbo-btn">
-                <i class="icon">⚡</i>
-            </button>
-            <div>
-                &nbsp;
-            </div>
-            <button class="control-btn" id="pause-btn">
-                <i class="icon">⏸️</i>
-            </button>
-            <button class="control-btn" id="right-btn">
-                <i class="icon">►</i>
-            </button>
+            <button class="control-btn big" id="left-btn" type="button" aria-label="Sinistra">◄</button>
+            <button class="control-btn turbo" id="turbo-btn" type="button" aria-label="Turbo">⚡</button>
+            <button class="control-btn big" id="right-btn" type="button" aria-label="Destra">►</button>
         </div>
     </div>
 
     <!-- MODALE PAUSA -->
-    <div id="pause-modal" class="pause-modal">
-        <h2><i class="icon">⏸️</i> PAUSA</h2>
-        <div class="record-display">
-            <i class="icon">🏆</i> RECORD: <span id="pause-record">0</span>m | <i class="icon">⏱️</i> <span id="pause-time-record">0:00</span>
-        </div>
-        <div class="pause-buttons">
-            <button class="pause-btn pause-btn-resume" onclick="togglePause()">
-                <i class="icon">▶️</i> RIPRENDI
-            </button>
-            <button class="pause-btn pause-btn-exit" onclick="exitToMenu()">
-                <i class="icon">🏁</i> ESCI
-            </button>
-        </div>
-        <div class="audio-controls">
-            <button id="audioToggle" class="audio-btn" onclick="toggleAudio()"><i class="icon">🔊</i> Audio ON</button>
-            <button class="music-btn" onclick="changeMusic(0)"><i class="icon"></i>🔇</i> Music NO</button>
-            <button class="music-btn" onclick="changeMusic(1)"><i class="icon"></i>🎵</i> Music 1</button>
-            <button class="music-btn" onclick="changeMusic(2)"><i class="icon"></i>🎵</i> Music 2</button>
+    <div id="pause-modal" class="modal">
+        <div class="modal-box">
+            <h2 class="pause-title">❚❚ PAUSA</h2>
+            <div class="record-display">🏆 RECORD <span id="pause-record">0m</span></div>
+            <div class="modal-buttons">
+                <button id="resume-btn" class="btn btn-next" type="button">▶ RIPRENDI</button>
+                <button id="exit-btn" class="btn btn-danger" type="button">🏁 ESCI</button>
+            </div>
+            <div class="audio-controls">
+                <button class="btn-small audio-toggle" type="button">🔇 AUDIO OFF</button>
+                <button class="btn-small music-btn" type="button" data-music="0">NO MUSICA</button>
+                <button class="btn-small music-btn" type="button" data-music="1">♪ 1</button>
+                <button class="btn-small music-btn" type="button" data-music="2">♪ 2</button>
+            </div>
         </div>
     </div>
 
     <!-- MODALE GAME OVER -->
-    <div id="gameover-modal" class="gameover-modal hidden">
-    <div class="gameover-content">
-        <h2 class="text-center"><i class="icon">💀</i><br> GAME OVER</h2>
-        <div class="gameover-stats">
-            <p id="gameover-distance"></p>
-            <p id="gameover-time"></p>
-            <p id="gameover-record"></p>
-        </div>
-        <button id="retryButton" class="btn-restart"><i class="icon">🎮</i><br>Gioca di nuovo</button>
-    </div>
-    </div>
-
-    <!-- MODALE AVVISO SCHERMO PICCOLO -->
-    <div id="smallScreenModal">
-        <div class="modal-content">
-            <h2><i class="icon">⚠️</i> Schermo troppo piccolo</h2>
-            <p>Questo gioco non è ottimizzato per dispositivi mobili.  
-            Ti consigliamo di usare un tablet o un computer per un’esperienza migliore.</p>
-            <button onclick="closeModal()">Ho capito</button>
+    <div id="gameover-modal" class="modal">
+        <div class="modal-box">
+            <h2 class="gameover-title">GAME OVER</h2>
+            <div class="gameover-stats">
+                <div><span>📏 DISTANZA</span><b id="go-distance"></b></div>
+                <div><span>⏱️ TEMPO</span><b id="go-time"></b></div>
+                <div><span>🏎️ SORPASSI</span><b id="go-overtakes"></b></div>
+                <div><span>⚡ SFIORATI</span><b id="go-near"></b></div>
+                <div class="wide"><span>🏁 GIRI COMPLETATI</span><b id="go-laps"></b></div>
+            </div>
+            <p id="go-record"></p>
+            <div class="modal-buttons">
+                <button id="retry-btn" class="btn btn-next" type="button">🎮 RIGIOCA</button>
+                <button id="menu-btn" class="btn btn-back" type="button">MENU</button>
+            </div>
         </div>
     </div>
 
-    <script src="js/scripts.js"></script>
-
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
