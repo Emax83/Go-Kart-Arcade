@@ -256,7 +256,6 @@ h2 {
 .track-map {
     width: 100%;
     aspect-ratio: 16 / 9;
-    image-rendering: pixelated;
     border: 2px solid #000;
 }
 

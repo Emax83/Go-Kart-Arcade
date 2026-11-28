@@ -66,11 +66,42 @@ export function getTrack(id) {
 // ---------------------------------------------------------------- geometria
 const LUT_SIZE = 1024;
 const geoCache = new Map();
+const smoothCache = new Map();
+
+/**
+ * Tracciato levigato: spline Catmull-Rom centripeta chiusa sui punti ricalcati.
+ * La variante centripeta (alpha 0.5) non crea anelli né cuspidi nelle chicane strette.
+ */
+export function getSmoothPath(track) {
+    if (smoothCache.has(track.id)) return smoothCache.get(track.id);
+    const p = track.points;
+    const n = p.length;
+    const out = [];
+    const tj = (ti, a, b) => ti + Math.pow(Math.hypot(b[0] - a[0], b[1] - a[1]), 0.5);
+    for (let i = 0; i < n; i++) {
+        const p0 = p[(i - 1 + n) % n], p1 = p[i], p2 = p[(i + 1) % n], p3 = p[(i + 2) % n];
+        const t0 = 0, t1 = tj(t0, p0, p1), t2 = tj(t1, p1, p2), t3 = tj(t2, p2, p3);
+        const segLen = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);
+        const steps = Math.max(2, Math.ceil(segLen / 6));
+        for (let k = 0; k < steps; k++) {
+            const t = t1 + ((t2 - t1) * k) / steps;
+            const lerp = (a, b, ta, tb) => {
+                const d = tb - ta || 1e-6;
+                return [a[0] * (tb - t) / d + b[0] * (t - ta) / d, a[1] * (tb - t) / d + b[1] * (t - ta) / d];
+            };
+            const a1 = lerp(p0, p1, t0, t1), a2 = lerp(p1, p2, t1, t2), a3 = lerp(p2, p3, t2, t3);
+            const b1 = lerp(a1, a2, t0, t2), b2 = lerp(a2, a3, t1, t3);
+            out.push(lerp(b1, b2, t1, t2));
+        }
+    }
+    smoothCache.set(track.id, out);
+    return out;
+}
 
 /** Geometria del giro: lunghezze cumulative, curvatura campionata (-1..1). */
 export function getGeometry(track) {
     if (geoCache.has(track.id)) return geoCache.get(track.id);
-    const p = track.points;
+    const p = getSmoothPath(track);
     const n = p.length;
     const seg = [];
     let total = 0;
@@ -91,7 +122,7 @@ export function getGeometry(track) {
         while (d < -Math.PI) d += Math.PI * 2;
         turns.push({ s: seg[i].start / total, angle: d });
     }
-    // curvatura liscia: somma di gaussiane centrate sulle curve
+    // curvatura liscia: somma di gaussiane centrate sulle svolte
     const sigma = Math.max(0.012, 70 / (track.km * 1000));
     const lut = new Float32Array(LUT_SIZE);
     let max = 0;
@@ -101,6 +132,7 @@ export function getGeometry(track) {
         for (const t of turns) {
             let ds = Math.abs(s - t.s);
             ds = Math.min(ds, 1 - ds);
+            if (ds > sigma * 4) continue;
             c += t.angle * Math.exp(-(ds * ds) / (2 * sigma * sigma));
         }
         lut[i] = c;
@@ -121,64 +153,106 @@ export function curvatureAt(geo, s) {
     return geo.lut[i % LUT_SIZE] * (1 - t) + geo.lut[(i + 1) % LUT_SIZE] * t;
 }
 
-/** Punto (coordinate normalizzate) alla frazione di giro s. */
+/** Punto (coordinate della mappa) alla frazione di giro s. */
 export function pointAt(track, s) {
     const geo = getGeometry(track);
     const d = (((s % 1) + 1) % 1) * geo.total;
-    for (const sg of geo.seg) {
-        if (d <= sg.start + sg.len) {
-            const t = (d - sg.start) / (sg.len || 1);
-            return [sg.a[0] + (sg.b[0] - sg.a[0]) * t, sg.a[1] + (sg.b[1] - sg.a[1]) * t];
-        }
+    // ricerca binaria sul segmento
+    let lo = 0, hi = geo.seg.length - 1;
+    while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (geo.seg[mid].start + geo.seg[mid].len < d) lo = mid + 1;
+        else hi = mid;
     }
-    return track.points[0];
+    const sg = geo.seg[lo];
+    const t = (d - sg.start) / (sg.len || 1);
+    return [sg.a[0] + (sg.b[0] - sg.a[0]) * t, sg.a[1] + (sg.b[1] - sg.a[1]) * t];
 }
 
 /**
- * Disegna la sagoma del circuito in pixel art su un canvas w×h.
- * Ritorna { canvas, map(x,y) } dove map converte coordinate normalizzate in pixel.
+ * Disegna la mappa del circuito (vettoriale, antialiasata) su un canvas.
+ * w e h sono le dimensioni logiche; il canvas è renderizzato a `res` volte.
+ * Ritorna { canvas, w, h, map(x,y) } con map in coordinate logiche.
  */
-export function renderTrackMap(track, w, h, { bg = null, brush = 2 } = {}) {
+export function renderTrackMap(track, w, h, { bg = null, line = 4, res = 3 } = {}) {
     const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
+    c.width = Math.round(w * res);
+    c.height = Math.round(h * res);
     const x = c.getContext('2d');
+    x.scale(res, res);
+
     if (bg) {
+        const grd = x.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.max(w, h) * 0.7);
+        grd.addColorStop(0, bg);
+        grd.addColorStop(1, 'rgba(0,0,0,0.55)');
         x.fillStyle = bg;
         x.fillRect(0, 0, w, h);
+        x.fillStyle = grd;
+        x.fillRect(0, 0, w, h);
     }
-    const xs = track.points.map(p => p[0]), ys = track.points.map(p => p[1]);
+
+    const path = getSmoothPath(track);
+    const xs = path.map(p => p[0]), ys = path.map(p => p[1]);
     const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-    const pad = brush + 3;
+    const pad = line * 1.6 + 2;
     const sc = Math.min((w - pad * 2) / (maxX - minX), (h - pad * 2) / (maxY - minY));
     const ox = (w - (maxX - minX) * sc) / 2, oy = (h - (maxY - minY) * sc) / 2;
     const map = (px, py) => [ox + (px - minX) * sc, oy + (py - minY) * sc];
 
-    const stroke = (r, color) => {
-        x.fillStyle = color;
-        const pts = track.points;
-        for (let i = 0; i < pts.length; i++) {
-            const [ax, ay] = map(...pts[i]);
-            const [bx, by] = map(...pts[(i + 1) % pts.length]);
-            const steps = Math.ceil(Math.hypot(bx - ax, by - ay) * 2);
-            for (let k = 0; k <= steps; k++) {
-                const t = k / steps;
-                const px = Math.round(ax + (bx - ax) * t), py = Math.round(ay + (by - ay) * t);
-                x.fillRect(px - r, py - r, r * 2 + 1, r * 2 + 1);
-            }
-        }
+    const trace = () => {
+        x.beginPath();
+        path.forEach((p, i) => {
+            const [px, py] = map(p[0], p[1]);
+            if (i === 0) x.moveTo(px, py);
+            else x.lineTo(px, py);
+        });
+        x.closePath();
     };
-    stroke(brush + 1, '#ffffff');
-    stroke(brush, '#37474f');
+    x.lineJoin = 'round';
+    x.lineCap = 'round';
 
-    // linea di partenza a scacchi
-    const [sx, sy] = map(...track.points[0]);
-    const r = brush + 1;
-    for (let i = -r; i <= r; i++) {
-        for (let j = -1; j <= 0; j++) {
-            x.fillStyle = (i + j) & 1 ? '#000' : '#fff';
-            x.fillRect(Math.round(sx) + i, Math.round(sy) + j, 1, 1);
+    // ombra
+    x.save();
+    x.translate(line * 0.35, line * 0.45);
+    trace();
+    x.strokeStyle = 'rgba(0,0,0,0.35)';
+    x.lineWidth = line * 1.7;
+    x.stroke();
+    x.restore();
+    // bordo bianco, asfalto, mezzeria
+    trace();
+    x.strokeStyle = '#f5f5f5';
+    x.lineWidth = line * 1.55;
+    x.stroke();
+    trace();
+    x.strokeStyle = '#2b2f3a';
+    x.lineWidth = line;
+    x.stroke();
+    if (line >= 3) {
+        trace();
+        x.strokeStyle = 'rgba(255,255,255,0.22)';
+        x.lineWidth = Math.max(0.6, line * 0.12);
+        x.setLineDash([line * 0.8, line * 0.8]);
+        x.stroke();
+        x.setLineDash([]);
+    }
+
+    // traguardo a scacchi, perpendicolare al verso di marcia
+    const [sx, sy] = map(...path[0]);
+    const [nx, ny] = map(...path[Math.min(3, path.length - 1)]);
+    const ang = Math.atan2(ny - sy, nx - sx);
+    x.save();
+    x.translate(sx, sy);
+    x.rotate(ang);
+    const half = line * 0.78;
+    const sq = half / 2;
+    for (let i = 0; i < 4; i++) {
+        for (let j = 0; j < 2; j++) {
+            x.fillStyle = (i + j) % 2 ? '#111' : '#fff';
+            x.fillRect(-sq + j * sq, -half + i * sq, sq, sq);
         }
     }
-    return { canvas: c, map };
+    x.restore();
+
+    return { canvas: c, w, h, map };
 }

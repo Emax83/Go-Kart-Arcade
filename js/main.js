@@ -99,7 +99,7 @@ function buildTrackList() {
         btn.className = 'track-option';
         btn.dataset.track = t.id;
         const bg = t.theme.ground === 'city' ? '#5d5a55' : t.theme.grass[1];
-        const { canvas } = renderTrackMap(t, 128, 72, { bg, brush: 2 });
+        const { canvas } = renderTrackMap(t, 256, 144, { bg, line: 9, res: 2 });
         canvas.className = 'track-map';
         const rec = getRecord(t.id);
         const stars = '★'.repeat(t.difficulty) + '☆'.repeat(3 - t.difficulty);

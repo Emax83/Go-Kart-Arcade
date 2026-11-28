@@ -58,7 +58,7 @@ export class Game {
         this.geo = getGeometry(this.track);
         // giro in gioco = metà della lunghezza reale: completabile con un pieno + qualche bidone
         this.lapLen = this.track.km * 1000 * LAP_SCALE;
-        this.minimap = renderTrackMap(this.track, 96, 54, { brush: 1 });
+        this.minimap = renderTrackMap(this.track, 96, 54, { line: 3 });
 
         this.canvas = o.canvas;
         this.ctx = this.canvas.getContext('2d');
@@ -1198,11 +1198,13 @@ export class Game {
         const h = w * 0.5625;
         const x = 8;
         const y = panelH + 8;
-        const k = w / mm.canvas.width;
+        const k = w / mm.w;
         ctx.globalAlpha = narrow ? 0.6 : 1;
         ctx.fillStyle = 'rgba(10,0,30,0.55)';
         ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+        ctx.imageSmoothingEnabled = true;
         ctx.drawImage(mm.canvas, x, y, w, h);
+        ctx.imageSmoothingEnabled = false;
         const s = (this.distance % this.lapLen) / this.lapLen;
         const [nx, ny] = pointAt(this.track, s);
         const [mx, my] = mm.map(nx, ny);
