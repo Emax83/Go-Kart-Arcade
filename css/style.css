@@ -114,7 +114,23 @@ h2 {
     line-height: 1.2;
 }
 
-.title-flag { font-size: clamp(28px, 6vw, 56px); }
+.title-logo {
+    width: clamp(110px, 24vh, 220px);
+    height: auto;
+    border-radius: 22%;
+    margin-bottom: 0.6rem;
+    box-shadow: 0 0 0 3px #fff, 0 0 28px var(--magenta), 0 0 60px rgba(34, 230, 255, 0.35);
+    animation: logo-float 3s ease-in-out infinite;
+}
+
+@keyframes logo-float {
+    0%, 100% { transform: translateY(0) rotate(-2deg); }
+    50% { transform: translateY(-6px) rotate(2deg); }
+}
+
+@media (max-height: 480px) {
+    .title-logo { display: none; }
+}
 
 .title-main {
     font-size: clamp(32px, 9vw, 84px);
