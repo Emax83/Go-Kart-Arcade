@@ -38,7 +38,7 @@ Un gioco arcade di corse go-kart in stile retrò anni ’80, creato con HTML5, C
 | 🇧🇷 Interlagos (Brasile) | 4.309 km | Palme e tifo | ★★☆ |
 | 🇨🇦 Canada (Gilles Villeneuve) | 4.361 km | Isola sul fiume | ★★☆ |
 
-Le sagome sono **stilizzate e ispirate** ai tracciati reali, non sono rilievi ufficiali.
+Le sagome sono **ricalcate a mano dalle mappe ufficiali** e semplificate (40-60 punti per circuito), nel verso di marcia reale.
 In gioco un giro è lungo **la metà** di quello reale, così si completa con un pieno e qualche bidone.
 
 ## 🎯 Obiettivo

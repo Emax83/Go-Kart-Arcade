@@ -58,7 +58,7 @@ export class Game {
         this.geo = getGeometry(this.track);
         // giro in gioco = metà della lunghezza reale: completabile con un pieno + qualche bidone
         this.lapLen = this.track.km * 1000 * LAP_SCALE;
-        this.minimap = renderTrackMap(this.track, 72, 54, { brush: 1 });
+        this.minimap = renderTrackMap(this.track, 96, 54, { brush: 1 });
 
         this.canvas = o.canvas;
         this.ctx = this.canvas.getContext('2d');
@@ -1194,8 +1194,8 @@ export class Game {
         const mm = this.minimap;
         // sugli schermi stretti la minimappa copre la strada: più piccola e trasparente
         const narrow = this.sideW * this.scale < 90;
-        const w = narrow ? 60 : clamp(this.cw * 0.2, 72, 144);
-        const h = w * 0.75;
+        const w = narrow ? 72 : clamp(this.cw * 0.22, 96, 176);
+        const h = w * 0.5625;
         const x = 8;
         const y = panelH + 8;
         const k = w / mm.canvas.width;

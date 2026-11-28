@@ -226,10 +226,10 @@ h2 {
 
 .track-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+    grid-template-columns: repeat(3, 1fr);
     gap: 12px;
     width: 100%;
-    max-width: 1000px;
+    max-width: 860px;
 }
 
 .track-option {
@@ -255,7 +255,7 @@ h2 {
 
 .track-map {
     width: 100%;
-    aspect-ratio: 4 / 3;
+    aspect-ratio: 16 / 9;
     image-rendering: pixelated;
     border: 2px solid #000;
 }
