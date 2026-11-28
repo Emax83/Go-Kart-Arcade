@@ -17,7 +17,7 @@ Un gioco arcade di corse go-kart in stile retrò anni ’80, creato con HTML5, C
 - 🎨 **Pixel art** a bassa risoluzione scalata, effetti neon anni '80
 - 🏁 **6 go-kart** con velocità massime diverse (120-160 km/h)
 - 👤 **6 piloti**: il colore del casco compare sul kart in gara
-- 🗺️ **10 piste** ispirate ai circuiti più famosi, ognuna con sagoma, tema e curve
+- 🗺️ **6 piste** ispirate ai circuiti più famosi, ognuna con sagoma, tema e curve
 - ↪️ **Curve vere**: la strada si piega seguendo il tracciato e la forza centrifuga spinge verso l'esterno
 - 🌗 **Ciclo giorno / tramonto / notte** con fari e lampioni
 - ⛽ **Carburante** a consumo continuo, con bidoni sparsi sulla pista
@@ -33,14 +33,10 @@ Un gioco arcade di corse go-kart in stile retrò anni ’80, creato con HTML5, C
 |-------|-----------------|------|------------|
 | 🇮🇹 Monza | 5.793 km | Parco, +10 km/h di velocità massima | ★☆☆ |
 | 🇲🇨 Montecarlo | 3.337 km | Città, porto con yacht, più traffico | ★★★ |
-| 🇧🇪 Spa | 7.004 km | Foresta, pioggia, meno aderenza | ★★★ |
-| 🇧🇷 Brazil (Interlagos) | 4.309 km | Palme e tifo | ★★☆ |
-| 🇨🇦 Canada | 4.361 km | Isola sul fiume | ★★☆ |
+| 🇪🇸 Catalunya (Barcellona) | 4.657 km | Mediterraneo | ★☆☆ |
 | 🇯🇵 Suzuka | 5.807 km | Ciliegi in fiore, tracciato a otto | ★★★ |
-| 🇦🇺 Australia | 5.278 km | Parco attorno al lago | ★☆☆ |
-| 🇺🇸 Americas (COTA) | 5.513 km | Erba secca texana | ★★☆ |
-| 🇭🇺 Hungaroring | 4.381 km | Curve continue, più traffico | ★★☆ |
-| 🇪🇸 Barcelona | 4.657 km | Mediterraneo | ★☆☆ |
+| 🇧🇷 Interlagos (Brasile) | 4.309 km | Palme e tifo | ★★☆ |
+| 🇨🇦 Canada (Gilles Villeneuve) | 4.361 km | Isola sul fiume | ★★☆ |
 
 Le sagome sono **stilizzate e ispirate** ai tracciati reali, non sono rilievi ufficiali.
 In gioco un giro è lungo **la metà** di quello reale, così si completa con un pieno e qualche bidone.

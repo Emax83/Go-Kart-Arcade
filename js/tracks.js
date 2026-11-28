@@ -18,22 +18,10 @@ export const TRACKS = [
         theme: { ground: 'city', grass: ['#9e9e9e', '#949494'], kerb: ['#eceff1', '#d32f2f'], deco: { building: 6, palm: 3 }, water: { side: 1, from: 14 }, traffic: 1.25 }
     },
     {
-        id: 'spa', name: 'SPA', country: 'Belgio', flag: '🇧🇪', km: 7.004, difficulty: 3,
-        desc: 'Ardenne, foreste e pioggia',
-        points: [[20, 30], [16, 24], [22, 21], [28, 30], [33, 25], [55, 10], [62, 8], [66, 12], [70, 16], [72, 24], [66, 26], [60, 31], [62, 40], [70, 46], [74, 54], [78, 62], [74, 70], [60, 68], [44, 58], [32, 48], [28, 44], [25, 38]],
-        theme: { grass: ['#2f6f32', '#2a662d'], deco: { pine: 8, bush: 2, tires: 1 }, rain: true, grip: 0.55, oil: 1.3 }
-    },
-    {
-        id: 'brazil', name: 'BRAZIL', country: 'Interlagos', flag: '🇧🇷', km: 4.309, difficulty: 2,
-        desc: 'Saliscendi e tifo infuocato',
-        points: [[60, 20], [40, 18], [30, 22], [34, 30], [28, 36], [20, 48], [18, 60], [26, 66], [38, 60], [46, 52], [40, 44], [50, 40], [58, 48], [66, 44], [72, 34], [74, 26], [68, 20]],
-        theme: { grass: ['#4c9a3c', '#438d35'], deco: { tree: 3, palm: 3, building: 2, bush: 2 }, traffic: 1.1 }
-    },
-    {
-        id: 'canada', name: 'CANADA', country: 'Montréal', flag: '🇨🇦', km: 4.361, difficulty: 2,
-        desc: "Sull'isola, tra fiume e muretti",
-        points: [[12, 40], [18, 34], [30, 30], [40, 32], [52, 28], [64, 30], [76, 26], [88, 28], [92, 34], [86, 38], [74, 38], [62, 40], [50, 42], [40, 46], [30, 44], [20, 48], [14, 46]],
-        theme: { grass: ['#3d8a45', '#357d3d'], kerb: ['#f5f5f5', '#c62828'], deco: { tree: 5, bush: 3 }, water: { side: 0, from: 18 } }
+        id: 'barcelona', name: 'CATALUNYA', country: 'Barcellona', flag: '🇪🇸', km: 4.657, difficulty: 1,
+        desc: 'Il circuito dei test',
+        points: [[20, 62], [60, 62], [70, 58], [66, 52], [76, 44], [82, 34], [76, 24], [64, 22], [56, 28], [48, 24], [40, 18], [30, 20], [26, 30], [34, 36], [30, 44], [24, 48], [16, 52], [14, 58]],
+        theme: { grass: ['#6a9e3c', '#619236'], kerb: ['#f5f5f5', '#e53935'], deco: { tree: 2, palm: 2, bush: 3, tires: 2 } }
     },
     {
         id: 'suzuka', name: 'SUZUKA', country: 'Giappone', flag: '🇯🇵', km: 5.807, difficulty: 3,
@@ -42,28 +30,16 @@ export const TRACKS = [
         theme: { grass: ['#4a9442', '#41873a'], deco: { sakura: 6, tree: 2, bush: 2 }, petals: true }
     },
     {
-        id: 'australia', name: 'AUSTRALIA', country: 'Melbourne', flag: '🇦🇺', km: 5.278, difficulty: 1,
-        desc: 'Il parco attorno al lago',
-        points: [[30, 70], [22, 60], [18, 46], [22, 34], [30, 26], [42, 20], [56, 18], [70, 22], [80, 30], [84, 42], [80, 52], [72, 56], [76, 64], [68, 72], [52, 74], [40, 72]],
-        theme: { grass: ['#5a9a3a', '#518d33'], deco: { tree: 4, palm: 2, bush: 2 }, water: { side: 1, from: 20 } }
+        id: 'brasile', name: 'INTERLAGOS', country: 'Brasile', flag: '🇧🇷', km: 4.309, difficulty: 2,
+        desc: 'Saliscendi e tifo infuocato',
+        points: [[60, 20], [40, 18], [30, 22], [34, 30], [28, 36], [20, 48], [18, 60], [26, 66], [38, 60], [46, 52], [40, 44], [50, 40], [58, 48], [66, 44], [72, 34], [74, 26], [68, 20]],
+        theme: { grass: ['#4c9a3c', '#438d35'], deco: { tree: 3, palm: 3, building: 2, bush: 2 }, traffic: 1.1 }
     },
     {
-        id: 'cota', name: 'AMERICAS', country: 'Austin', flag: '🇺🇸', km: 5.513, difficulty: 2,
-        desc: 'Salita verso la curva 1, caldo texano',
-        points: [[20, 40], [14, 34], [20, 30], [28, 34], [34, 28], [40, 32], [46, 26], [54, 30], [60, 36], [56, 44], [62, 46], [90, 40], [92, 46], [84, 52], [76, 56], [72, 62], [64, 60], [58, 64], [50, 66], [40, 64], [34, 58], [30, 50]],
-        theme: { grass: ['#9aa548', '#8e9a40'], deco: { bush: 4, tires: 2, hay: 3, tree: 1 } }
-    },
-    {
-        id: 'hungary', name: 'HUNGARORING', country: 'Budapest', flag: '🇭🇺', km: 4.381, difficulty: 2,
-        desc: 'Kart in miniatura: curve continue',
-        points: [[20, 62], [20, 30], [24, 22], [30, 26], [34, 40], [40, 46], [46, 40], [52, 28], [60, 22], [68, 26], [66, 36], [72, 44], [80, 40], [84, 48], [78, 58], [66, 60], [58, 66], [44, 70], [30, 70]],
-        theme: { grass: ['#86a345', '#7b963e'], deco: { tree: 3, bush: 3, hay: 2, tires: 1 }, traffic: 1.15 }
-    },
-    {
-        id: 'barcelona', name: 'BARCELONA', country: 'Catalunya', flag: '🇪🇸', km: 4.657, difficulty: 1,
-        desc: 'Il circuito dei test',
-        points: [[20, 62], [60, 62], [70, 58], [66, 52], [76, 44], [82, 34], [76, 24], [64, 22], [56, 28], [48, 24], [40, 18], [30, 20], [26, 30], [34, 36], [30, 44], [24, 48], [16, 52], [14, 58]],
-        theme: { grass: ['#6a9e3c', '#619236'], kerb: ['#f5f5f5', '#e53935'], deco: { tree: 2, palm: 2, bush: 3, tires: 2 } }
+        id: 'canada', name: 'CANADA', country: 'Gilles Villeneuve', flag: '🇨🇦', km: 4.361, difficulty: 2,
+        desc: "Sull'isola, tra fiume e muretti",
+        points: [[12, 40], [18, 34], [30, 30], [40, 32], [52, 28], [64, 30], [76, 26], [88, 28], [92, 34], [86, 38], [74, 38], [62, 40], [50, 42], [40, 46], [30, 44], [20, 48], [14, 46]],
+        theme: { grass: ['#3d8a45', '#357d3d'], kerb: ['#f5f5f5', '#c62828'], deco: { tree: 5, bush: 3 }, water: { side: 0, from: 18 } }
     }
 ];
 
