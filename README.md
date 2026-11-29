@@ -16,7 +16,7 @@ Un gioco arcade di corse go-kart in stile retrò anni ’80, creato con HTML5, C
 
 - 🎨 **Pixel art** a bassa risoluzione scalata, effetti neon anni '80
 - 🏁 **6 go-kart** con velocità massime diverse (120-160 km/h)
-- 👤 **6 piloti**: il colore del casco compare sul kart in gara
+- 👤 **6 piloti iconici** (Senna, Schumy, Verstappen, Hamilton, Hakkinen, Antonelli): caschi in pixel art con colori ispirati, identici sul kart in gara
 - 🗺️ **6 piste** ispirate ai circuiti più famosi, ognuna con sagoma, tema e curve
 - ↪️ **Curve vere**: la strada si piega seguendo il tracciato e la forza centrifuga spinge verso l'esterno
 - 🌗 **Ciclo giorno / tramonto / notte** con fari e lampioni

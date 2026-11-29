@@ -12,7 +12,18 @@ export const KART_COLORS = {
     cyan: '#00bcd4'
 };
 
-export const HELMET_COLORS = ['#43a047', '#e53935', '#ec407a', '#1e88e5', '#fdd835', '#eceff1'];
+/**
+ * Caschi dei piloti: solo combinazioni di colori ispirate, nessun disegno originale.
+ * base = calotta, stripe = banda, accent = dettaglio sotto la banda.
+ */
+export const DRIVERS = [
+    { name: 'SENNA', base: '#f9d71c', stripe: '#00a651', accent: '#1e3c8c' },
+    { name: 'SCHUMY', base: '#d40000', stripe: '#ffffff', accent: '#ffd400' },
+    { name: 'VERSTAPPEN', base: '#1b2a6b', stripe: '#ff6d00', accent: '#e10600' },
+    { name: 'HAMILTON', base: '#f2f2f2', stripe: '#7b2cbf', accent: '#ffd400' },
+    { name: 'HAKKINEN', base: '#f5f5f5', stripe: '#1565c0', accent: '#00a3e0' },
+    { name: 'ANTONELLI', base: '#161616', stripe: '#00d2be', accent: '#c0c0c0' }
+];
 
 function hexToRgb(hex) {
     let h = hex.replace('#', '');
@@ -60,7 +71,7 @@ const KART_MAP = [
     '..KBBBVVVVBBBK..',
     '..KBBHHHHHHBBK..',
     '..KBBHHHHHHBBK..',
-    '..KBBHHLHHHBBK..',
+    '..KBBTTLTTTBBK..',
     '..KBBBHHHHBBBK..',
     '..KDBBBBBBBBDK..',
     'KKKDDDDDDDDDDKKK',
@@ -75,8 +86,9 @@ export const KART_H = KART_MAP.length;    // 18
 const kartCache = new Map();
 
 /** Restituisce 2 frame (animazione gomme) per la combinazione colore/casco. */
-export function getKartFrames(body, helmet) {
-    const key = body + '|' + helmet;
+export function getKartFrames(body, helmet, stripe = null) {
+    stripe = stripe || shade(helmet, -0.3);
+    const key = body + '|' + helmet + '|' + stripe;
     if (kartCache.has(key)) return kartCache.get(key);
 
     const colors = {
@@ -84,6 +96,7 @@ export function getKartFrames(body, helmet) {
         D: shade(body, -0.4),
         H: helmet,
         L: shade(helmet, 0.6),
+        T: stripe,
         W: '#ffffff',
         S: '#a7b0b8',
         V: '#1b1b2a',
@@ -112,6 +125,44 @@ export function getKartFrames(body, helmet) {
     }
     kartCache.set(key, frames);
     return frames;
+}
+
+// ---------- CASCO (menu selezione pilota, vista laterale) ----------
+const HELMET_MAP = [
+    '......KKKKKKK.......',
+    '....KKHHHHHHHKK.....',
+    '...KHHHHHHHHHHHK....',
+    '..KHHHHHHHHLLHHHK...',
+    '.KHHHHHHHHHHLLHHHK..',
+    '.KSSSSSSSSSSSSHHHK..',
+    'KSSSSSSSSSSSSSSHHHK.',
+    'KAAAAAAAAAAAAAAAHHK.',
+    'KVVVVVVVVVVVKHHHHHK.',
+    'KVGGVVVVVVVVKHHHHHHK',
+    'KVVVVVVVVVVVKHHHHHHK',
+    'KHHHHHHHHHHHHHHHHHHK',
+    '.KHHHHHHHHHHHHHHHHK.',
+    '.KKHHHHHHHHHHHHHKK..',
+    '...KKKKKKKKKKKKK....'
+];
+
+export function makeHelmetIcon(d) {
+    const w = HELMET_MAP[0].length, h = HELMET_MAP.length;
+    const c = makeCanvas(w, h);
+    const x = c.getContext('2d');
+    const colors = {
+        K: '#0b0b12', H: d.base, L: shade(d.base, 0.55), S: d.stripe, A: d.accent,
+        V: '#1b1f3a', G: '#9ad7ff'
+    };
+    for (let y = 0; y < h; y++) {
+        for (let i = 0; i < w; i++) {
+            const ch = HELMET_MAP[y][i];
+            if (ch === '.') continue;
+            x.fillStyle = colors[ch];
+            x.fillRect(i, y, 1, 1);
+        }
+    }
+    return c;
 }
 
 // ---------- TILE ----------

@@ -3,7 +3,7 @@
 // La strada viene disegnata dritta su un buffer e poi "piegata" a fasce
 // secondo la curvatura del circuito: collisioni e corsie restano lineari.
 import {
-    buildSprites, getKartFrames, KART_COLORS, HELMET_COLORS, KART_W, KART_H, rand
+    buildSprites, getKartFrames, KART_COLORS, DRIVERS, KART_W, KART_H, rand
 } from './sprites.js';
 import { getGeometry, curvatureAt, pointAt, renderTrackMap } from './tracks.js';
 import { formatTime } from './storage.js';
@@ -50,7 +50,7 @@ export class Game {
      * @param {object} o
      * @param {HTMLCanvasElement} o.canvas
      * @param {{color:string, maxSpeed:number, number:number}} o.kart
-     * @param {{name:string, helmetIndex:number}} o.driver
+     * @param {{name:string, base:string, stripe:string, accent:string}} o.driver
      * @param {object} o.track
      * @param {object} o.audio
      * @param {() => number} o.getControlsTop  y (css px) del bordo superiore dei controlli touch
@@ -84,7 +84,7 @@ export class Game {
 
         this.input = { left: false, right: false };
         this.playerColor = KART_COLORS[o.kart.color] || '#e53935';
-        this.playerFrames = getKartFrames(this.playerColor, HELMET_COLORS[o.driver.helmetIndex] || '#fff');
+        this.playerFrames = getKartFrames(this.playerColor, o.driver.base, o.driver.stripe);
 
         this.onResize = () => this.resize();
         window.addEventListener('resize', this.onResize);
@@ -702,11 +702,11 @@ export class Game {
     spawnOpponent(lane) {
         const colors = Object.values(KART_COLORS).filter(c => c !== this.playerColor);
         const body = colors[(Math.random() * colors.length) | 0];
-        const helmet = HELMET_COLORS[(Math.random() * HELMET_COLORS.length) | 0];
+        const rival = DRIVERS[(Math.random() * DRIVERS.length) | 0];
         this.entities.push({
             type: 'kart', lane, lx: laneCenter(lane), y: -20,
             kmh: Math.min(125, 70 + this.level * 7),
-            frames: getKartFrames(body, helmet),
+            frames: getKartFrames(body, rival.base, rival.stripe),
             wheel: Math.random() * 2,
             changeT: rand(1.5, 4.5), blink: 0, pending: lane,
             rot: 0, rotV: 0, kvx: 0, knocked: false, passed: false
