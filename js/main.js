@@ -1,7 +1,16 @@
+/**
+ * main.js — punto di ingresso dell'applicazione.
+ *
+ * Gestisce tutto ciò che sta fuori dalla gara: schermate (home → kart → pilota →
+ * pista → gioco), modali (pausa, game over, termini, privacy, donazione), input da
+ * tastiera e touch, impostazioni audio e record. Crea una nuova istanza di Game a
+ * ogni partita e la distrugge all'uscita.
+ */
 import { Game } from './game.js';
 import { audio } from './audio.js';
 import { getRecord, saveRecord, formatTime } from './storage.js';
 import { TRACKS, getTrack, renderTrackMap } from './tracks.js';
+import { DRIVERS, makeHelmetIcon } from './sprites.js';
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => document.querySelectorAll(sel);
@@ -15,14 +24,6 @@ const KARTS = {
     orange: { maxSpeed: 140, name: 'ARANCIO', img: '/images/gokart-orange.png' }
 };
 
-const DRIVERS = [
-    { name: 'SPEEDY SAM', helmet: '/images/helmet-green.png' },
-    { name: 'FLASH FRED', helmet: '/images/helmet-red.png' },
-    { name: 'ROCKET ROSA', helmet: '/images/helmet-pink.png' },
-    { name: 'TURBO ADRI', helmet: '/images/helmet-blue.png' },
-    { name: 'CATICOLL', helmet: '/images/helmet-yellow.png' },
-    { name: 'ZISORINO', helmet: '/images/helmet-white.png' }
-];
 
 const state = { kart: null, driver: null, track: null };
 let game = null;
@@ -79,11 +80,16 @@ function buildDriverList() {
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = 'driver-option';
-        btn.innerHTML = `<img alt="" class="img-helmet" src="${d.helmet}"><span>${d.name}</span>`;
+        const icon = makeHelmetIcon(d);
+        icon.className = 'img-helmet';
+        btn.appendChild(icon);
+        const label = document.createElement('span');
+        label.textContent = d.name;
+        btn.appendChild(label);
         btn.addEventListener('click', () => {
             $$('.driver-option').forEach(o => o.classList.remove('selected'));
             btn.classList.add('selected');
-            state.driver = { name: d.name, helmetIndex: i };
+            state.driver = { ...d };
             $('#driver-next').disabled = false;
         });
         list.appendChild(btn);

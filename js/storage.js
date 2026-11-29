@@ -1,5 +1,10 @@
-// Persistenza locale (record e impostazioni audio).
-// Le chiavi sono le stesse della v1, quindi i record esistenti restano validi.
+/**
+ * storage.js — persistenza locale in localStorage (record e impostazioni audio).
+ *
+ * Tutti gli accessi sono protetti da try/catch: in navigazione privata o con lo storage
+ * bloccato il gioco funziona lo stesso, semplicemente senza ricordare nulla.
+ * Le chiavi sono le stesse della v1, quindi i record esistenti restano validi.
+ */
 
 const RECORD_KEY = 'gokart_record';
 const AUDIO_KEY = 'audioSettings';

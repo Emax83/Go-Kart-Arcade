@@ -1,4 +1,10 @@
-// Gestione audio: effetti sovrapponibili e musica caricata solo quando serve.
+/**
+ * audio.js — effetti sonori e musica (HTMLAudioElement, nessuna libreria).
+ *
+ * - Gli effetti sono clonati a ogni riproduzione, così due suoni uguali possono sovrapporsi.
+ * - La musica (circa 4 MB per traccia) viene scaricata solo quando serve davvero.
+ * - Nulla parte senza audio attivo: i browser bloccano comunque l'audio prima di un'interazione.
+ */
 import { getAudioSettings, saveAudioSettings } from './storage.js';
 
 const SFX_FILES = {

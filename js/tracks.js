@@ -1,5 +1,17 @@
-// Circuiti: sagome ricalcate dalle mappe ufficiali (pixel della mappa, y verso il basso),
-// nel senso di marcia e a partire dal traguardo; lunghezza reale del giro e tema.
+/**
+ * tracks.js — i circuiti.
+ *
+ * Ogni pista ha: sagoma (punti ricalcati dalle mappe ufficiali, in pixel della mappa,
+ * y verso il basso, nel senso di marcia e a partire dal traguardo), lunghezza reale del
+ * giro e un tema (terreno, decorazioni, acqua, meteo, aderenza, traffico).
+ *
+ * Pipeline geometrica
+ * 1. getSmoothPath: spline Catmull-Rom centripeta sui punti → tracciato liscio.
+ * 2. getGeometry: angoli di svolta lungo il tracciato → curvatura liscia in una tabella
+ *    (LUT) di 1024 campioni per giro, normalizzata in -1..1.
+ * 3. Il motore legge la curvatura (curvatureAt) per piegare la strada e calcolare la
+ *    forza centrifuga; la minimappa usa pointAt per posizionare il kart.
+ */
 
 const DEFAULT_DECO = { tree: 4, bush: 3, tires: 2, hay: 1 };
 

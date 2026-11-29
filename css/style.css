@@ -426,6 +426,9 @@ h2 {
     max-width: 760px;
 }
 
+/* 6 piloti: griglia 3x2 */
+.driver-list { grid-template-columns: repeat(3, 1fr); max-width: 620px; }
+
 .kart-option, .driver-option {
     background: rgba(0, 0, 0, 0.45);
     border: 3px solid #555;
@@ -456,7 +459,7 @@ h2 {
 }
 
 .img-kart { width: 100%; max-width: 120px; aspect-ratio: 2 / 1; object-fit: cover; image-rendering: pixelated; }
-.img-helmet { width: 72px; height: 72px; object-fit: contain; }
+.img-helmet { width: 80px; height: auto; image-rendering: pixelated; margin: 6px 0; }
 
 .kart-name { color: var(--kart-color); text-shadow: 2px 2px 0 #000; }
 .kart-speed { color: #b0bec5; font-size: 9px; }
