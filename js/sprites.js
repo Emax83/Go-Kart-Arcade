@@ -134,31 +134,65 @@ export function getKartFrames(body, helmet, stripe = null) {
 }
 
 // ---------- CASCO (menu selezione pilota, vista laterale) ----------
+// Mappa ricavata dal disegno di riferimento (casco integrale bianco, griglia 35×34):
+// contorno, calotta, visiera e mentoniera sono quelli del disegno; banda, filo e
+// riflesso sulla calotta sono aggiunti per i colori del pilota.
+// Legenda: K contorno, H calotta, L riflesso, S banda, A filo, F bordo visiera,
+//          V visiera, G riflesso visiera, N foro della presa d'aria, '.' trasparente
 const HELMET_MAP = [
-    '......KKKKKKK.......',
-    '....KKHHHHHHHKK.....',
-    '...KHHHHHHHHHHHK....',
-    '..KHHHHHHHHLLHHHK...',
-    '.KHHHHHHHHHHLLHHHK..',
-    '.KSSSSSSSSSSSSHHHK..',
-    'KSSSSSSSSSSSSSSHHHK.',
-    'KAAAAAAAAAAAAAAAHHK.',
-    'KVVVVVVVVVVVKHHHHHK.',
-    'KVGGVVVVVVVVKHHHHHHK',
-    'KVVVVVVVVVVVKHHHHHHK',
-    'KHHHHHHHHHHHHHHHHHHK',
-    '.KHHHHHHHHHHHHHHHHK.',
-    '.KKHHHHHHHHHHHHHKK..',
-    '...KKKKKKKKKKKKK....'
+    '...........KKKKKKKKKKKK............',
+    '.........KKHHHHHHHHHHHHKKK.........',
+    '.......KKHHLLLLHHHHHHHHHHHK........',
+    '......KHHLLLHHHHHHHHHHHHHHHKK......',
+    '.....KHHLLHHHHHHHHHHHHHHHHHHHK.....',
+    '....KHHHHHHHHHHHHHHHHHHHHHHHHHK....',
+    '...KSSSSSSSSSSSSSSSSSSSSSSSSSSSK...',
+    '..KSSSSSSSSSSSSSSSSSSSSSSSSSSSSSK..',
+    '..KAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK..',
+    '.KHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHK.',
+    '.KHHHHHHHHHHKKKKKKKKKKKKKKKKKKKKKK.',
+    'KHHHHHHHHHHKFFFFFFFFFFFFFFFFFFFFK..',
+    'KHHHHHHHHHKFFVVVVVVVVVVVVVVVVVVFK..',
+    'KHHHHHHHHHKFVVVVVVVVVVVVVVVVVGVFK..',
+    'KHHHHHHHHHKFVVVVVVVVVVVVVVVVVVVFK..',
+    'KHHHHHHHHHKFVVVVVVVVVVVVVVVVVVVFK..',
+    'KHHHKKHHHHKFVVVVVVVVVVVVVVVVVVVFK..',
+    'KHHHKNKHHHKFVVVVVVVVVVVVVVVVVVVFK..',
+    'KHHHKNKHHHKFVVVVVVVVVVVVVVVVVVVFK..',
+    'KHHHHKKHHHKFVVVVVVVVVVVVVVVVVVVFK..',
+    'KHHHHHKHHHKFVVVVVVVVVVVVVVVVVVVFK..',
+    '.KHHHHHHHHKFFVVVVVVVVVVVVVVVVVVFK..',
+    '.KHHHHHHHHHKFFFVVVVVVVVVVVVVVVVFK..',
+    '.KHHHHHHHHHHKFFFVVVVVVVVVVVVVVVFKKK',
+    '.KHHHHHHHHHHHKKFFFFFFFFFFFFFFFFFFFK',
+    '.KHHHHHHHHHHHHHKKKKKKKKKKKKKKKKKKKK',
+    '.KKHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHK',
+    '...KHHHHHHHHHHHHHHHHHHHKHHHHHHHHHHK',
+    '...KKHHHHHHHHHHHHHHHHHHKHHHHHHHHHHK',
+    '....KKHHHHHHHHHHHHHHHHHKHHHHHHHHHK.',
+    '......KKKHHHHHHHHHHHHHHKHHHHHHHHHK.',
+    '.........KKHHHHHHHHHHHHKHHHHHHHHK..',
+    '...........KKKHHHHHHHHHKHHHHHHHK...',
+    '..............KKKKKKKKKKKKKKKKK....'
 ];
 
 export function makeHelmetIcon(d) {
     const w = HELMET_MAP[0].length, h = HELMET_MAP.length;
     const c = makeCanvas(w, h);
     const x = c.getContext('2d');
+    // casco scuro: contorno chiaro, altrimenti la sagoma sparisce sullo sfondo scuro del menu
+    const [r, g, b] = hexToRgb(d.base);
+    const dark = (0.299 * r + 0.587 * g + 0.114 * b) < 60;
     const colors = {
-        K: '#0b0b12', H: d.base, L: shade(d.base, 0.55), S: d.stripe, A: d.accent,
-        V: '#1b1f3a', G: '#9ad7ff'
+        K: dark ? '#7a8099' : '#0b0b12',
+        H: d.base,
+        L: shade(d.base, 0.55),
+        S: d.stripe,
+        A: d.accent,
+        F: shade(d.base, -0.3),
+        V: '#1b1f3a',
+        G: '#9ad7ff',
+        N: '#455a64'
     };
     for (let y = 0; y < h; y++) {
         for (let i = 0; i < w; i++) {
