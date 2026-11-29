@@ -281,8 +281,37 @@ function bindControls() {
     });
 }
 
+// ---------------------------------------------------------------- modali informative
+function bindInfoModals() {
+    let lastFocus = null;
+    const open = id => {
+        lastFocus = document.activeElement;
+        const m = $('#' + id);
+        m.classList.add('active');
+        const legal = m.querySelector('.legal');
+        if (legal) legal.scrollTop = 0;
+        m.querySelector('.modal-close')?.focus();
+    };
+    const close = m => {
+        m.classList.remove('active');
+        lastFocus?.focus?.();
+    };
+    $$('[data-open]').forEach(b => b.addEventListener('click', () => open(b.dataset.open)));
+    $$('.modal-info').forEach(m => {
+        m.querySelector('.modal-close').addEventListener('click', () => close(m));
+        // clic sullo sfondo scuro per chiudere
+        m.addEventListener('click', e => { if (e.target === m) close(m); });
+    });
+    document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        const m = document.querySelector('.modal-info.active');
+        if (m) close(m);
+    });
+}
+
 // ---------------------------------------------------------------- avvio
 function init() {
+    bindInfoModals();
     buildKartList();
     buildDriverList();
     buildTrackList();

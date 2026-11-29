@@ -22,7 +22,7 @@ Un gioco arcade di corse go-kart in stile retrò anni ’80, creato con HTML5, C
 - 🌗 **Ciclo giorno / tramonto / notte** con fari e lampioni
 - ⛽ **Carburante** a consumo continuo, con bidoni sparsi sulla pista
 - 💥 **Danni** in una barra: rallentano il kart, fumo e scintille, al 100% la gara finisce
-- 🔧 **Box** a fine giro: corsia di destra, sosta con meccanici, riparazione e pieno
+- 🔧 **Box** a fine giro (max 3 per partita): corsia di destra, sosta con meccanici, riparazione e pieno
 - 🏎️ **Avversari** che guidano e cambiano corsia con la freccia
 - 🛢️ **Macchie d'olio** che fanno girare il kart
 - 🚀 **Turbo** con fiammata e linee di velocità
@@ -83,6 +83,7 @@ Raccogli i bidoni rossi sulla pista per continuare.
 ### Box
 
 - Prima di ogni traguardo la **corsia di destra diventa corsia box** (fondo blu, scritta PIT)
+- **Massimo 3 soste per partita**: finite le soste, la corsia box non si apre più (le soste rimaste sono nell'HUD, accanto al tempo)
 - Se la imbocchi con danni o serbatoio non pieno, il kart si ferma: i meccanici **riparano tutto e fanno il pieno**
 - La sosta dura in base al lavoro (da 1,2 s a circa 5 s) e costa tempo, non distanza
 - Mentre la corsia box è in arrivo, in quella corsia non compaiono avversari
@@ -128,7 +129,7 @@ Su Vercel il deploy è statico, senza build.
 - **Loop a passo fisso (60 Hz)**: stessa velocità di gioco su schermi a 60, 120 o 144 Hz
 - **Rendering a due livelli**: il mondo è disegnato in pixel art su un canvas piccolo e scalato senza smoothing; l'HUD è disegnato a piena risoluzione
 - **Strada curva**: la strada è disegnata dritta su un buffer e poi traslata a fasce di 2px secondo la curvatura del tracciato, così corsie e collisioni restano lineari
-- Nessuna dipendenza; il font *Press Start 2P* arriva da Google Fonts, con fallback monospace
+- Nessuna dipendenza esterna: il font *Press Start 2P* (licenza SIL OFL 1.1) è ospitato in `fonts/`, quindi nessuna richiesta a Google Fonts
 
 ## 🎵 Audio
 🎵 music-01.mp3 – musica di sottofondo v.1, basso synth in 8-bit  

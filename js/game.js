@@ -27,6 +27,7 @@ const BAND = 2;                     // altezza delle fasce della strada curva
 const LAP_SCALE = 0.5;
 const PIT_LEN = 180;                // lunghezza (px logici) della corsia box prima del traguardo
 const PIT_LANE = 2;                 // il box si imbocca dalla corsia di destra
+const MAX_PITS = 3;                 // soste ai box disponibili per partita
 const DMG_CRASH = 15;
 const DMG_OIL = 6;
 const DMG_KERB_PER_S = 2;
@@ -357,7 +358,8 @@ export class Game {
         const lapEnd = nextLap * this.lapLen;
         if (this.pitSpawned < nextLap && this.distance >= lapEnd - lead - PIT_LEN / PX_PER_M) {
             this.pitSpawned = nextLap;
-            this.pitZone = { y: -10, checked: false };
+            // finite le soste, la corsia box non viene più aperta
+            if (this.pitStops < MAX_PITS) this.pitZone = { y: -10, checked: false };
         }
         if (this.distance >= lapEnd - lead) {
             this.lapsSpawned = nextLap;
@@ -421,7 +423,8 @@ export class Game {
             if (k >= 1) {
                 p.phase = 'out';
                 this.pitStops++;
-                this.floatText('PRONTO!', this.lx, this.baseY - 18, '#69f0ae');
+                const left = MAX_PITS - this.pitStops;
+                this.floatText(left > 0 ? `PRONTO! BOX RIMASTI: ${left}` : 'ULTIMA SOSTA!', this.lx, this.baseY - 18, left > 0 ? '#69f0ae' : '#ffab40');
                 this.audio.play('start', 0.5);
             }
         } else {
@@ -568,7 +571,8 @@ export class Game {
             const blink = Math.floor(performance.now() / 300) % 2 === 0;
             if (!urgent && !blink) return;
             ctx.font = font(f * (urgent ? 0.8 : 0.6));
-            const msg = urgent ? 'BOX APERTO ▶ CORSIA DESTRA' : 'BOX APERTO ▶';
+            const left = MAX_PITS - this.pitStops;
+            const msg = urgent ? `BOX APERTO ▶ CORSIA DESTRA (${left}/${MAX_PITS})` : `BOX APERTO ▶ ${left}/${MAX_PITS}`;
             const y = this.ch * 0.5;
             ctx.fillStyle = '#000';
             ctx.fillText(msg, cw / 2 + 2, y + 2);
@@ -1371,7 +1375,7 @@ export class Game {
 
         // pannello superiore
         const pad = f * 0.8;
-        const panelH = f * 5.2;
+        const panelH = f * 5.5;
         ctx.fillStyle = 'rgba(10,0,30,0.55)';
         ctx.fillRect(0, 0, cw, panelH);
         ctx.fillStyle = 'rgba(255,0,255,0.6)';
@@ -1387,7 +1391,7 @@ export class Game {
         ctx.fillText(`${Math.floor(this.distance)}m`, pad, pad + f * 1.1);
         ctx.fillStyle = '#b0bec5';
         ctx.font = font(f * 0.65);
-        ctx.fillText(formatTime(this.time), pad, pad + f * 2.7);
+        ctx.fillText(`${formatTime(this.time)} · BOX ${MAX_PITS - this.pitStops}`, pad, pad + f * 2.7);
 
         // destra: velocità, sorpassi
         ctx.textAlign = 'right';
