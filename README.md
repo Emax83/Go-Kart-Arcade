@@ -21,6 +21,8 @@ Un gioco arcade di corse go-kart in stile retrò anni ’80, creato con HTML5, C
 - ↪️ **Curve vere**: la strada si piega seguendo il tracciato e la forza centrifuga spinge verso l'esterno
 - 🌗 **Ciclo giorno / tramonto / notte** con fari e lampioni
 - ⛽ **Carburante** a consumo continuo, con bidoni sparsi sulla pista
+- 💥 **Danni** in una barra: rallentano il kart, fumo e scintille, al 100% la gara finisce
+- 🔧 **Box** a fine giro: corsia di destra, sosta con meccanici, riparazione e pieno
 - 🏎️ **Avversari** che guidano e cambiano corsia con la freccia
 - 🛢️ **Macchie d'olio** che fanno girare il kart
 - 🚀 **Turbo** con fiammata e linee di velocità
@@ -68,15 +70,29 @@ Raccogli i bidoni rossi sulla pista per continuare.
 - **Inizio**: 10 litri
 - **Consumo**: continuo, 1 litro ogni 500 metri
 - **Bidone**: +1 litro (max 10L); compaiono più spesso quando il serbatoio è basso
-- **Collisione**: -1 litro
 - **Turbo**: -1 litro (non attivabile con 1 litro o meno)
+
+### Danni
+
+- **Collisione**: +15%
+- **Olio**: +6%
+- **Cordolo**: +2% al secondo
+- Effetti: fino a -30% di velocità massima e sterzo più lento; fumo oltre il 50%, scintille oltre l'80%
+- **100%**: kart distrutto, fine gara
+
+### Box
+
+- Prima di ogni traguardo la **corsia di destra diventa corsia box** (fondo blu, scritta PIT)
+- Se la imbocchi con danni o serbatoio non pieno, il kart si ferma: i meccanici **riparano tutto e fanno il pieno**
+- La sosta dura in base al lavoro (da 1,2 s a circa 5 s) e costa tempo, non distanza
+- Mentre la corsia box è in arrivo, in quella corsia non compaiono avversari
 
 ### Velocità e traffico
 
 - Accelerazione automatica fino alla velocità massima del kart
 - **Turbo**: +40 km/h per 2 secondi
 - **Cordolo**: -20% di velocità
-- **Collisione**: velocità ridotta del 55% e 1,3 s di invulnerabilità
+- **Collisione**: velocità ridotta del 55%, +15% di danni e 1,3 s di invulnerabilità
 - **Olio**: testacoda e -20% di velocità
 - Ogni km aumentano traffico e velocità degli avversari, e compaiono olio e cambi di corsia
 - Almeno una corsia è sempre libera

@@ -118,6 +118,7 @@ h2 {
     width: clamp(110px, 24vh, 220px);
     height: auto;
     border-radius: 22%;
+    image-rendering: pixelated;
     margin-bottom: 0.6rem;
     box-shadow: 0 0 0 3px #fff, 0 0 28px var(--magenta), 0 0 60px rgba(34, 230, 255, 0.35);
     animation: logo-float 3s ease-in-out infinite;
@@ -487,6 +488,8 @@ h2 {
 }
 
 .gameover-stats .wide { grid-column: 1 / -1; }
+
+.go-reason { margin: -6px 0 0; font-size: clamp(10px, 2.2vw, 14px); color: var(--yellow); }
 
 .gameover-stats b {
     font-size: clamp(14px, 3vw, 20px);

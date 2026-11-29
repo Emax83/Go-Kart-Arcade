@@ -174,6 +174,8 @@ function startGame() {
         onGameOver: showGameOver
     });
     game.start();
+    // strumento di sviluppo: ?debug espone la partita corrente in console
+    if (new URLSearchParams(location.search).has('debug')) window.__game = game;
     audio.startMusic(true);
 }
 
@@ -204,6 +206,8 @@ function showGameOver(stats) {
     $('#go-overtakes').textContent = stats.overtakes;
     $('#go-near').textContent = stats.nearMisses;
     $('#go-laps').textContent = stats.laps;
+    $('#go-pits').textContent = stats.pitStops;
+    $('#go-reason').textContent = stats.reason === 'damage' ? '💥 KART DISTRUTTO' : '⛽ CARBURANTE ESAURITO';
     $('#go-record').innerHTML = isNew
         ? `<span class="new-record">🏆 NUOVO RECORD ${getTrack(stats.track).name}! 🏆</span>`
         : `🏆 RECORD ${getTrack(stats.track).name} ${prev.distance}m · ${formatTime(prev.time)}`;

@@ -25,6 +25,11 @@ const STEP = 1 / 60;
 const DAY_CYCLE_M = 9000;
 const BAND = 2;                     // altezza delle fasce della strada curva
 const LAP_SCALE = 0.5;
+const PIT_LEN = 180;                // lunghezza (px logici) della corsia box prima del traguardo
+const PIT_LANE = 2;                 // il box si imbocca dalla corsia di destra
+const DMG_CRASH = 15;
+const DMG_OIL = 6;
+const DMG_KERB_PER_S = 2;
 
 const laneCenter = l => LANE_W * (l + 0.5);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -125,6 +130,13 @@ export class Game {
         this.distance = 0;
         this.speed = 0;
         this.fuel = MAX_FUEL;
+        this.damage = 0;
+        this.pitStops = 0;
+        this.pit = null;
+        this.pitZone = null;
+        this.pitSpawned = 0;
+        this.smokeT = 0;
+        this.endReason = null;
         this.level = 0;
         this.overtakes = 0;
         this.nearMisses = 0;
@@ -256,9 +268,16 @@ export class Game {
                     overtakes: this.overtakes,
                     nearMisses: this.nearMisses,
                     laps: Math.floor(this.distance / this.lapLen),
+                    pitStops: this.pitStops,
+                    reason: this.endReason,
                     track: this.track.id
                 });
             }
+            return;
+        }
+
+        if (this.state === 'pit') {
+            this.updatePit(dt);
             return;
         }
 
@@ -268,7 +287,8 @@ export class Game {
 
         // sterzo con inerzia (meno aderenza sul bagnato) + forza centrifuga in curva
         const steer = this.spin > 0 ? 0 : (this.input.right ? 1 : 0) - (this.input.left ? 1 : 0);
-        this.vx += (steer * 150 - this.vx) * Math.min(1, dt * 12 * grip);
+        const dmgK = this.damage / 100;
+        this.vx += (steer * 150 - this.vx) * Math.min(1, dt * 12 * grip * (1 - 0.35 * dmgK));
         const curv = this.curvAtMeters(this.distance);
         const drift = -curv * this.speed * 0.3 / Math.max(0.6, grip);
         this.lx = clamp(this.lx + (this.vx + drift) * dt, 7, ROAD_W - 7);
@@ -283,8 +303,11 @@ export class Game {
         }
 
         // velocità
-        let target = this.maxSpeed + (this.turbo > 0 ? TURBO_BONUS : 0);
-        if (this.onKerb) target *= 0.8;
+        let target = this.maxSpeed * (1 - 0.3 * dmgK) + (this.turbo > 0 ? TURBO_BONUS : 0);
+        if (this.onKerb) {
+            target *= 0.8;
+            if (this.speed > 30) this.addDamage(DMG_KERB_PER_S * dt);
+        }
         if (this.spin > 0) target *= 0.6;
         if (this.speed < target) {
             this.speed = Math.min(target, this.speed + (this.turbo > 0 ? 120 : 38) * dt);
@@ -307,23 +330,251 @@ export class Game {
         // carburante: consumo continuo (1L ogni 500m)
         this.fuel = Math.max(0, this.fuel - meters / FUEL_EVERY_M);
 
-        // traguardo: la linea parte dall'alto per arrivare al kart esattamente a fine giro
+        // traguardo a fine giro e corsia box poco prima
+        this.spawnLapMarks();
+
+        this.scrollWorld(dt);
+        this.updateEntities(dt);
+        this.updatePitZone();
+        this.emitKartFx(dt);
+        this.updateTexts(dt);
+
+        if (this.fuel <= 0) this.endGame('fuel');
+        else if (this.damage >= 100) this.endGame('damage');
+    }
+
+
+    // ---------------------------------------------------------------- danni e box
+    addDamage(v) {
+        if (this.state !== 'race') return;
+        this.damage = Math.min(100, this.damage + v);
+    }
+
+    /** Traguardo a fine giro e, poco prima, la corsia box. */
+    spawnLapMarks() {
         const nextLap = this.lapsSpawned + 1;
         const lead = (this.baseY + 10) / PX_PER_M;
-        if (this.distance >= nextLap * this.lapLen - lead) {
+        const lapEnd = nextLap * this.lapLen;
+        if (this.pitSpawned < nextLap && this.distance >= lapEnd - lead - PIT_LEN / PX_PER_M) {
+            this.pitSpawned = nextLap;
+            this.pitZone = { y: -10, checked: false };
+        }
+        if (this.distance >= lapEnd - lead) {
             this.lapsSpawned = nextLap;
             this.marks.push({ y: -10, lap: nextLap, passed: false });
             for (const side of [0, 1]) {
                 if (this.sideMax(side) >= 30) this.decos.push({ kind: 'stand', side, d: 3, y: -60 });
             }
         }
+    }
+
+    /** All'ingresso della corsia box: se il kart è nella corsia di destra, si ferma. */
+    updatePitZone() {
+        const z = this.pitZone;
+        if (!z || z.checked || z.y < this.baseY) return;
+        z.checked = true;
+        if (this.lx < LANE_W * PIT_LANE) return;
+        const needs = this.damage >= 1 || this.fuel < MAX_FUEL - 0.3;
+        if (!needs) {
+            this.floatText('BOX: TUTTO OK', this.lx, this.baseY - 18, '#80deea');
+            return;
+        }
+        this.state = 'pit';
+        this.pit = { phase: 'in', t: 0, dur: 0, dmg0: 0, fuel0: 0 };
+        this.turbo = 0;
+        this.spin = 0;
+        this.vx = 0;
+        this.showBanner('BOX!', '#22e6ff');
+    }
+
+    updatePit(dt) {
+        const p = this.pit;
+        this.time += dt;
+        p.t += dt;
+
+        // il kart si allinea al centro della corsia box e raddrizza
+        const tx = laneCenter(PIT_LANE);
+        this.lx += clamp(tx - this.lx, -80 * dt, 80 * dt);
+        this.rot += (0 - this.rot) * Math.min(1, dt * 8);
+        this.lift += (0 - this.lift) * Math.min(1, dt * 4);
+
+        if (p.phase === 'in') {
+            this.speed = Math.max(0, this.speed - 110 * dt);
+            if (this.speed === 0) {
+                p.phase = 'stop';
+                p.t = 0;
+                p.dmg0 = this.damage;
+                p.fuel0 = this.fuel;
+                // durata proporzionale al lavoro: riparazione + rifornimento
+                p.dur = 1.2 + (p.dmg0 / 100) * 2.5 + (MAX_FUEL - p.fuel0) * 0.15;
+                this.audio.play('fuel');
+            }
+        } else if (p.phase === 'stop') {
+            const k = Math.min(1, p.t / p.dur);
+            this.damage = p.dmg0 * (1 - k);
+            this.fuel = p.fuel0 + (MAX_FUEL - p.fuel0) * k;
+            if (Math.random() < 0.25) {
+                const y = this.baseY;
+                const x = this.screenX(this.lx, y) + (Math.random() < 0.5 ? -9 : 9);
+                this.particles.push({ x, y: y + rand(-6, 6), vx: rand(-40, 40), vy: rand(-50, 0), life: 0.2, max: 0.2, size: 1, color: '#fff59d', ground: false });
+            }
+            if (k >= 1) {
+                p.phase = 'out';
+                this.pitStops++;
+                this.floatText('PRONTO!', this.lx, this.baseY - 18, '#69f0ae');
+                this.audio.play('start', 0.5);
+            }
+        } else {
+            this.speed = Math.min(this.maxSpeed, this.speed + 45 * dt);
+            if (this.speed >= 70) {
+                this.state = 'race';
+                this.pit = null;
+                this.invuln = 1.2;
+            }
+        }
+
+        const meters = this.speed * METERS_PER_KMH * dt;
+        this.distance += meters;
+        this.spawnLapMarks();
+
+        // gli avversari non attraversano il kart fermo: si spostano di corsia
+        for (const e of this.entities) {
+            if (e.type === 'kart' && !e.knocked && e.lane === PIT_LANE && Math.abs(e.y - this.baseY) < 70) {
+                e.lane = 1;
+                e.pending = 1;
+                e.blink = 0;
+            }
+        }
 
         this.scrollWorld(dt);
         this.updateEntities(dt);
-        this.emitKartFx(dt);
         this.updateTexts(dt);
+    }
 
-        if (this.fuel <= 0) this.endGame();
+    /** Corsia box dipinta sulla corsia di destra, dal punto d'ingresso fino al traguardo. */
+    drawPitLane(sg, yEntry) {
+        const x0 = KERB_W + LANE_W * PIT_LANE;
+        const top = Math.floor(yEntry - PIT_LEN);
+        const h = PIT_LEN;
+        sg.fillStyle = 'rgba(33,150,243,0.30)';
+        sg.fillRect(x0, top, LANE_W, h);
+        // linea continua di separazione
+        sg.fillStyle = '#fafafa';
+        sg.fillRect(x0 - 1, top, 2, h);
+        // frecce verso l'alto
+        sg.fillStyle = 'rgba(255,255,255,0.75)';
+        const cx = x0 + LANE_W / 2;
+        for (let i = 1; i < 4; i++) {
+            const ay = top + (h / 4) * i;
+            for (let k = 0; k < 4; k++) {
+                sg.fillRect(cx - 4 + k, ay + 3 - k, 1, 2);
+                sg.fillRect(cx + 3 - k, ay + 3 - k, 1, 2);
+            }
+        }
+        // scritta PIT in pixel all'ingresso
+        const glyphs = {
+            P: ['111', '101', '111', '100', '100'],
+            I: ['111', '010', '010', '010', '111'],
+            T: ['111', '010', '010', '010', '010']
+        };
+        sg.fillStyle = '#ffffff';
+        let gx = cx - 7;
+        const gy = Math.floor(yEntry) - 12;
+        for (const ch of 'PIT') {
+            glyphs[ch].forEach((row, r) => {
+                [...row].forEach((v, c) => { if (v === '1') sg.fillRect(gx + c * 1.5, gy + r * 1.5, 1.5, 1.5); });
+            });
+            gx += 5.5;
+        }
+    }
+
+    /** Piazzola del box attorno al kart fermo. */
+    drawPitBox(sg) {
+        const x = Math.round(KERB_W + this.lx - 13);
+        const y = Math.round(this.baseY - 15);
+        sg.fillStyle = '#ffd600';
+        sg.fillRect(x, y, 26, 2);
+        sg.fillRect(x, y + 28, 26, 2);
+        sg.fillRect(x, y, 2, 30);
+        sg.fillRect(x + 24, y, 2, 30);
+    }
+
+    /** Meccanici in pixel art attorno al kart durante la sosta. */
+    drawCrew(g, x, y) {
+        const t = this.crowdT;
+        const suit = this.playerColor;
+        const spots = [[-14, -7], [13, -7], [-14, 6], [13, 6]];
+        spots.forEach(([ox, oy], i) => {
+            const bob = Math.floor(t * 8 + i) % 2;
+            const px = Math.round(x + ox);
+            const py = Math.round(y + oy + bob);
+            g.fillStyle = 'rgba(0,0,0,0.3)';
+            g.fillRect(px - 1, py + 1, 4, 4);
+            g.fillStyle = suit;
+            g.fillRect(px - 1, py, 3, 4);
+            g.fillStyle = '#eceff1';
+            g.fillRect(px - 1, py - 3, 3, 3);
+            // braccio con avvitatore verso la ruota
+            g.fillStyle = '#90a4ae';
+            g.fillRect(ox < 0 ? px + 2 : px - 3, py + 1 - bob, 2, 1);
+        });
+        // uomo con il "lecca-lecca" davanti al kart
+        const lx = Math.round(x);
+        const ly = Math.round(y - 20);
+        g.fillStyle = suit;
+        g.fillRect(lx - 1, ly, 3, 4);
+        g.fillStyle = '#eceff1';
+        g.fillRect(lx - 1, ly - 3, 3, 3);
+        g.fillStyle = '#9e9e9e';
+        g.fillRect(lx, ly - 8, 1, 5);
+        g.fillStyle = this.pit && this.pit.t / (this.pit.dur || 1) > 0.95 ? '#00e676' : '#ff1744';
+        g.fillRect(lx - 2, ly - 11, 5, 4);
+    }
+
+    drawPitHud(ctx, f, font) {
+        const cw = this.cw;
+        ctx.textAlign = 'center';
+        if (this.pit) {
+            const p = this.pit;
+            const k = p.phase === 'stop' ? Math.min(1, p.t / (p.dur || 1)) : p.phase === 'out' ? 1 : 0;
+            const w = Math.min(cw * 0.6, 280);
+            const x = (cw - w) / 2;
+            const y = this.ch * 0.46;
+            const bh = f * 0.9;
+            ctx.fillStyle = 'rgba(10,0,30,0.75)';
+            ctx.fillRect(x - f, y - f * 0.8, w + f * 2, f * 6);
+            ctx.strokeStyle = '#22e6ff';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(x - f, y - f * 0.8, w + f * 2, f * 6);
+            ctx.font = font(f * 0.9);
+            ctx.fillStyle = '#22e6ff';
+            ctx.fillText('🔧 BOX', cw / 2, y);
+            const bar = (label, value, by, col) => {
+                ctx.font = font(f * 0.5);
+                ctx.fillStyle = '#fff';
+                ctx.fillText(label, cw / 2, by);
+                ctx.fillStyle = 'rgba(255,255,255,0.15)';
+                ctx.fillRect(x, by + f * 0.7, w, bh);
+                ctx.fillStyle = col;
+                ctx.fillRect(x, by + f * 0.7, w * value, bh);
+            };
+            bar('RIPARAZIONE', k, y + f * 1.3, '#ff9100');
+            bar('RIFORNIMENTO', k, y + f * 3.1, '#00e676');
+            return;
+        }
+        const z = this.pitZone;
+        if (this.state === 'race' && z && !z.checked) {
+            const urgent = this.damage > 25 || this.fuel < 6;
+            const blink = Math.floor(performance.now() / 300) % 2 === 0;
+            if (!urgent && !blink) return;
+            ctx.font = font(f * (urgent ? 0.8 : 0.6));
+            const msg = urgent ? 'BOX APERTO ▶ CORSIA DESTRA' : 'BOX APERTO ▶';
+            const y = this.ch * 0.5;
+            ctx.fillStyle = '#000';
+            ctx.fillText(msg, cw / 2 + 2, y + 2);
+            ctx.fillStyle = urgent && blink ? '#ffea00' : '#22e6ff';
+            ctx.fillText(msg, cw / 2, y);
+        }
     }
 
     scrollWorld(dt) {
@@ -336,6 +587,10 @@ export class Game {
         this.decos = this.decos.filter(d => d.y < this.H + 100);
 
         for (const m of this.marks) m.y += scroll;
+        if (this.pitZone) {
+            this.pitZone.y += scroll;
+            if (this.pitZone.y - PIT_LEN > this.H + 20) this.pitZone = null;
+        }
         this.marks = this.marks.filter(m => m.y < this.H + 20);
 
         this.decoAcc += scroll;
@@ -411,7 +666,8 @@ export class Game {
 
     spawnRow() {
         // una corsia sempre libera, raggiungibile da quella libera precedente
-        const pf = clamp(this.prevFree + randInt(-1, 1), 0, 2);
+        const pitOpen = this.pitZone && !this.pitZone.checked;
+        const pf = pitOpen ? PIT_LANE : clamp(this.prevFree + randInt(-1, 1), 0, 2);
         this.prevFree = pf;
 
         if (Math.random() < 0.12) {
@@ -488,7 +744,7 @@ export class Game {
             const dy = Math.abs(e.y - py);
 
             if (e.type === 'kart' && !e.knocked) {
-                if (dx < 13 && dy < 15 && this.invuln <= 0) this.crash(e);
+                if (dx < 13 && dy < 15 && this.invuln <= 0 && this.state === 'race') this.crash(e);
                 if (!e.passed && e.y - 12 > py) {
                     e.passed = true;
                     this.overtakes++;
@@ -510,6 +766,7 @@ export class Game {
                     e.used = true;
                     this.spin = 0.7;
                     this.speed *= 0.8;
+                    this.addDamage(DMG_OIL);
                     this.shake(0.3, 2);
                     this.floatText('OLIO!', this.lx, py - 16, '#b388ff');
                 }
@@ -554,22 +811,28 @@ export class Game {
         this.vx = -side * 120;
         this.invuln = 1.3;
         this.speed *= 0.45;
-        this.fuel = Math.max(0, this.fuel - 1);
+        this.addDamage(DMG_CRASH);
         this.audio.play('collision');
         this.shake(0.4, 4);
         const cy = (this.baseY + e.y) / 2;
         const cx = this.screenX((this.lx + e.lx) / 2, cy);
         this.burst(cx, cy, ['#ffeb3b', '#ffffff', '#ff9800'], 22, 110);
         this.burst(cx, cy, ['#9e9e9e', '#757575'], 8, 30, true);
-        this.floatText('-1L', this.lx, this.baseY - 18, '#ff5252');
+        this.floatText(`+${DMG_CRASH}% DANNI`, this.lx, this.baseY - 18, '#ff5252');
     }
 
-    endGame() {
+    endGame(reason = 'fuel') {
         if (this.state === 'over') return;
         this.state = 'over';
+        this.endReason = reason;
         this.turbo = 0;
         this.audio.play('finish');
-        this.showBanner('FUEL ESAURITO', '#ff5252');
+        this.showBanner(reason === 'damage' ? 'KART DISTRUTTO' : 'FUEL ESAURITO', '#ff5252');
+        if (reason === 'damage') {
+            const y = this.baseY + this.lift;
+            this.burst(this.screenX(this.lx, y), y, ['#ff6d00', '#ffea00', '#ffffff'], 30, 120);
+            this.burst(this.screenX(this.lx, y), y, ['#616161', '#424242'], 14, 40, true);
+        }
     }
 
     // ---------------------------------------------------------------- fx
@@ -594,6 +857,17 @@ export class Game {
     emitKartFx(dt) {
         const y = this.baseY + this.lift;
         const x = this.screenX(this.lx, y);
+        if (this.damage > 50) {
+            this.smokeT -= dt;
+            if (this.smokeT <= 0) {
+                this.smokeT = this.damage > 80 ? 0.04 : 0.1;
+                const dark = this.damage > 80;
+                this.particles.push({ x: x + rand(-3, 3), y: y + rand(-2, 4), vx: rand(-10, 10), vy: rand(-25, -5), life: 0.9, max: 0.9, size: 3, color: dark ? 'rgba(40,40,40,0.7)' : 'rgba(150,150,150,0.55)', ground: true });
+                if (dark && Math.random() < 0.4) {
+                    this.particles.push({ x: x + rand(-4, 4), y: y + rand(-4, 6), vx: rand(-40, 40), vy: rand(-40, 10), life: 0.25, max: 0.25, size: 1, color: Math.random() < 0.5 ? '#ffab00' : '#ff3d00', ground: false });
+                }
+            }
+        }
         this.exhaustT -= dt;
         if (this.exhaustT <= 0) {
             this.exhaustT = 0.06;
@@ -667,6 +941,7 @@ export class Game {
         }
         const py = this.baseY;
         for (const m of this.marks) {
+            if (m.start) continue;
             if (!m.passed && m.y > py) {
                 m.passed = true;
                 this.showBanner(`GIRO ${m.lap + 1}`, '#ffd740');
@@ -773,6 +1048,8 @@ export class Game {
             }
         }
 
+        if (this.pit && this.pit.phase === 'stop') this.drawCrew(g, this.screenX(this.lx, py), py);
+
         this.drawParticles(g, false);
         this.drawWeather(g);
 
@@ -833,7 +1110,9 @@ export class Game {
             for (let l = 1; l < LANES; l++) sg.fillRect(KERB_W + LANE_W * l - 1, y, 2, 12);
         }
 
+        if (this.pitZone) this.drawPitLane(sg, this.pitZone.y);
         for (const m of this.marks) this.drawCheckered(sg, Math.floor(m.y));
+        if (this.pit && this.pit.phase === 'stop') this.drawPitBox(sg);
 
         for (const e of this.entities) {
             const x = Math.round(KERB_W + e.lx);
@@ -1092,7 +1371,7 @@ export class Game {
 
         // pannello superiore
         const pad = f * 0.8;
-        const panelH = f * 4.6;
+        const panelH = f * 5.2;
         ctx.fillStyle = 'rgba(10,0,30,0.55)';
         ctx.fillRect(0, 0, cw, panelH);
         ctx.fillStyle = 'rgba(255,0,255,0.6)';
@@ -1146,9 +1425,27 @@ export class Game {
         ctx.strokeStyle = 'rgba(255,255,255,0.7)';
         ctx.lineWidth = 1;
         ctx.strokeRect(bx - 1.5, by - 1.5, barW + 3, f * 1.1 + 3);
+
+        // danni
+        const dy = by + f * 1.5;
+        const dh = f * 0.75;
+        const dk = clamp(this.damage / 100, 0, 1);
+        const dBlink = dk > 0.8 && Math.floor(performance.now() / 200) % 2 === 0;
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillRect(bx, dy, barW, dh);
+        const dcol = dk > 0.8 ? '#ff1744' : dk > 0.5 ? '#ff9100' : dk > 0.25 ? '#ffea00' : '#00e676';
+        ctx.fillStyle = dBlink ? '#fff' : dcol;
+        ctx.fillRect(bx, dy, barW * dk, dh);
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.strokeRect(bx - 1.5, dy - 1.5, barW + 3, dh + 3);
+        ctx.font = font(f * 0.5);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(`DANNI ${Math.round(this.damage)}%`, cw / 2, dy + (dh - f * 0.5) / 2 + 1);
         ctx.fillStyle = '#ffd740';
-        ctx.font = font(f * 0.55);
-        ctx.fillText(`${this.track.name} · ${this.driver.name} #${this.kartSpec.number}`, cw / 2, by + f * 1.6);
+        ctx.font = font(f * 0.5);
+        ctx.fillText(`${this.track.name} · ${this.driver.name} #${this.kartSpec.number}`, cw / 2, dy + dh + f * 0.35);
+
+        this.drawPitHud(ctx, f, font);
 
         this.drawMinimap(ctx, panelH);
 
