@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="it">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
@@ -31,162 +31,254 @@
 
     <!-- Windows Tiles (facoltativo, ma utile) -->
     <meta name="msapplication-TileColor" content="#1a0033">
-    <meta name="msapplication-config" content="/browserconfig.xml">
     <meta name="theme-color" content="#1a0033">
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
     <meta property="og:title" content="Go-Kart Arcade - Gioco di Corse Retrò">
+    <meta property="og:image" content="https://go-kart-arcade.vercel.app/images/logo.png">
     <meta property="og:description" content="Gioco arcade di corse go-kart in stile anni '80. Evita gli ostacoli, raccogli carburante e batti il tuo record!">
     
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Go-Kart Arcade - Gioco di Corse Retrò">
+    <meta name="twitter:image" content="https://go-kart-arcade.vercel.app/images/logo.png">
     <meta name="twitter:description" content="Gioco arcade di corse go-kart in stile anni '80. Evita gli ostacoli, raccogli carburante e batti il tuo record!">
    
+    <link rel="preload" href="/fonts/press-start-2p-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="css/style.css">
-   
 </head>
 <body>
     <!-- SCHERMATA BENVENUTO -->
     <div id="welcome" class="screen active">
+        <div class="stars"></div>
         <div class="title">
-            <i class="icon">🏁</i> GO-KART<br>ARCADE
+            <img class="title-logo" src="/images/logo.png" alt="Logo Go-Kart Arcade" width="512" height="512">
+            <span class="title-main">GO-KART</span>
+            <span class="title-sub">ARCADE</span>
         </div>
-        <button class="btn-start" onclick="showScreen('kart-select');">
-            <i class="icon">▶️</i> START
-        </button>
+        <button id="btn-start" class="btn btn-start" type="button">▶ START</button>
         <div id="best-record"></div>
-        <div id="audio-settings"></div>
-        <div class="madeby">
-            <h3>Made with <i class="icon">❤️</i> by <a href="https://www.emax83dev.it">emax83dev</a></h3>
+        <div class="audio-controls">
+            <button class="btn-small audio-toggle" type="button">🔇 AUDIO OFF</button>
+            <button class="btn-small music-btn" type="button" data-music="0">NO MUSICA</button>
+            <button class="btn-small music-btn" type="button" data-music="1">♪ 1</button>
+            <button class="btn-small music-btn" type="button" data-music="2">♪ 2</button>
         </div>
+        <footer class="madeby">
+            <nav class="footer-links" aria-label="Informazioni">
+                <button type="button" class="link-btn" data-open="terms-modal">Termini e condizioni</button>
+                <span aria-hidden="true">·</span>
+                <button type="button" class="link-btn" data-open="privacy-modal">Privacy</button>
+                <span aria-hidden="true">·</span>
+                <button type="button" class="link-btn donate-link" data-open="donate-modal">☕ Dona</button>
+            </nav>
+            <div>Made with ❤️ by <a href="https://www.emax83dev.it" target="_blank" rel="noopener">emax83dev</a></div>
+        </footer>
     </div>
 
     <!-- SELEZIONE KART -->
     <div id="kart-select" class="screen">
-        <h2><i class="icon">🏎️</i> Scegli il tuo Kart</h2>
-        <div class="kart-grid">
-        </div>
+        <h2>🏎️ SCEGLI IL KART</h2>
+        <div class="kart-grid"></div>
         <div class="div-navigation">
-            <button class="btn-back" onclick="showScreen('welcome')">
-                <i class="icon">◄</i> BACK
-            </button>
-            <button class="btn-next" id="kart-next" disabled onclick="showScreen('driver-select')">
-                NEXT <i class="icon">►</i>
-            </button>
+            <button id="kart-back" class="btn btn-back" type="button">◄ BACK</button>
+            <button id="kart-next" class="btn btn-next" type="button" disabled>NEXT ►</button>
         </div>
     </div>
 
     <!-- SELEZIONE PILOTA -->
     <div id="driver-select" class="screen">
-        <h2><i class="icon">👤</i> Scegli il Pilota</h2>
-        <div class="driver-list">
-        </div>
+        <h2>👤 SCEGLI IL PILOTA</h2>
+        <div class="driver-list"></div>
         <div class="div-navigation">
-            <button class="btn-back" onclick="showScreen('kart-select')">
-                <i class="icon">◄</i> BACK
-            </button>
-            <button class="btn-next" id="driver-next" disabled onclick="startGame()">
-                GO GO GO! <i class="icon">🏁</i>
-            </button>
+            <button id="driver-back" class="btn btn-back" type="button">◄ BACK</button>
+            <button id="driver-next" class="btn btn-next" type="button" disabled>NEXT ►</button>
+        </div>
+    </div>
+
+    <!-- SELEZIONE PISTA -->
+    <div id="track-select" class="screen">
+        <h2>🏁 SCEGLI LA PISTA</h2>
+        <div class="track-grid"></div>
+        <div class="div-navigation">
+            <button id="track-back" class="btn btn-back" type="button">◄ BACK</button>
+            <button id="track-next" class="btn btn-next" type="button" disabled>GO! 🏁</button>
         </div>
     </div>
 
     <!-- GIOCO -->
     <div id="game" class="screen">
         <canvas id="game-canvas"></canvas>
-        
-        
-        <div class="game-ui">
-            
-
-            <div id="player-info" class="player-info display-none"></div>
-
-            <div class="game-stats">
-                <div class="stat-item"><i class="icon">📏</i> DISTANZA: <span id="distance">0</span>m</div>
-                <div class="stat-item"><i class="icon">⏱️</i> TEMPO: <span id="time">0:00</span></div>
-                <div class="stat-item"><i class="icon">⚡</i> VELOCITÀ: <span id="speed">0</span> km/h</div>
-            </div>
-
-            <div class="fuel-container">
-                <div class="fuel-label">
-                    <span><i class="icon">⛽</i> FUEL</span>
-                    <span id="fuel-amount">10.0L</span>
-                </div>
-                <div class="fuel-progress">
-                    <div class="fuel-bar" id="fuel-bar" style="width: 100%;"></div>
-                    <div class="fuel-text" id="fuel-percent">100%</div>
-                </div>
-            </div>
-
-
-        </div>
+        <button class="control-btn pause" id="pause-btn" type="button" aria-label="Pausa">❚❚</button>
         <div class="controls">
-            <button class="control-btn" id="left-btn">
-                <i class="icon">◄</i>
-            </button>
-            <button class="control-btn" id="turbo-btn">
-                <i class="icon">⚡</i>
-            </button>
-            <div>
-                &nbsp;
-            </div>
-            <button class="control-btn" id="pause-btn">
-                <i class="icon">⏸️</i>
-            </button>
-            <button class="control-btn" id="right-btn">
-                <i class="icon">►</i>
-            </button>
+            <button class="control-btn big" id="left-btn" type="button" aria-label="Sinistra">◄</button>
+            <button class="control-btn turbo" id="turbo-btn" type="button" aria-label="Turbo">⚡</button>
+            <button class="control-btn big" id="right-btn" type="button" aria-label="Destra">►</button>
         </div>
     </div>
 
     <!-- MODALE PAUSA -->
-    <div id="pause-modal" class="pause-modal">
-        <h2><i class="icon">⏸️</i> PAUSA</h2>
-        <div class="record-display">
-            <i class="icon">🏆</i> RECORD: <span id="pause-record">0</span>m | <i class="icon">⏱️</i> <span id="pause-time-record">0:00</span>
-        </div>
-        <div class="pause-buttons">
-            <button class="pause-btn pause-btn-resume" onclick="togglePause()">
-                <i class="icon">▶️</i> RIPRENDI
-            </button>
-            <button class="pause-btn pause-btn-exit" onclick="exitToMenu()">
-                <i class="icon">🏁</i> ESCI
-            </button>
-        </div>
-        <div class="audio-controls">
-            <button id="audioToggle" class="audio-btn" onclick="toggleAudio()"><i class="icon">🔊</i> Audio ON</button>
-            <button class="music-btn" onclick="changeMusic(0)"><i class="icon"></i>🔇</i> Music NO</button>
-            <button class="music-btn" onclick="changeMusic(1)"><i class="icon"></i>🎵</i> Music 1</button>
-            <button class="music-btn" onclick="changeMusic(2)"><i class="icon"></i>🎵</i> Music 2</button>
+    <div id="pause-modal" class="modal">
+        <div class="modal-box">
+            <h2 class="pause-title">❚❚ PAUSA</h2>
+            <div class="record-display">🏆 RECORD <span id="pause-record">0m</span></div>
+            <div class="modal-buttons">
+                <button id="resume-btn" class="btn btn-next" type="button">▶ RIPRENDI</button>
+                <button id="exit-btn" class="btn btn-danger" type="button">🏁 ESCI</button>
+            </div>
+            <div class="audio-controls">
+                <button class="btn-small audio-toggle" type="button">🔇 AUDIO OFF</button>
+                <button class="btn-small music-btn" type="button" data-music="0">NO MUSICA</button>
+                <button class="btn-small music-btn" type="button" data-music="1">♪ 1</button>
+                <button class="btn-small music-btn" type="button" data-music="2">♪ 2</button>
+            </div>
         </div>
     </div>
 
     <!-- MODALE GAME OVER -->
-    <div id="gameover-modal" class="gameover-modal hidden">
-    <div class="gameover-content">
-        <h2 class="text-center"><i class="icon">💀</i><br> GAME OVER</h2>
-        <div class="gameover-stats">
-            <p id="gameover-distance"></p>
-            <p id="gameover-time"></p>
-            <p id="gameover-record"></p>
-        </div>
-        <button id="retryButton" class="btn-restart"><i class="icon">🎮</i><br>Gioca di nuovo</button>
-    </div>
-    </div>
-
-    <!-- MODALE AVVISO SCHERMO PICCOLO -->
-    <div id="smallScreenModal">
-        <div class="modal-content">
-            <h2><i class="icon">⚠️</i> Schermo troppo piccolo</h2>
-            <p>Questo gioco non è ottimizzato per dispositivi mobili.  
-            Ti consigliamo di usare un tablet o un computer per un’esperienza migliore.</p>
-            <button onclick="closeModal()">Ho capito</button>
+    <div id="gameover-modal" class="modal">
+        <div class="modal-box">
+            <h2 class="gameover-title">GAME OVER</h2>
+            <p id="go-reason" class="go-reason"></p>
+            <div class="gameover-stats">
+                <div><span>📏 DISTANZA</span><b id="go-distance"></b></div>
+                <div><span>⏱️ TEMPO</span><b id="go-time"></b></div>
+                <div><span>🏎️ SORPASSI</span><b id="go-overtakes"></b></div>
+                <div><span>⚡ SFIORATI</span><b id="go-near"></b></div>
+                <div><span>🏁 GIRI</span><b id="go-laps"></b></div>
+                <div><span>🔧 SOSTE BOX</span><b id="go-pits"></b></div>
+            </div>
+            <p id="go-record"></p>
+            <div class="modal-buttons">
+                <button id="retry-btn" class="btn btn-next" type="button">🎮 RIGIOCA</button>
+                <button id="menu-btn" class="btn btn-back" type="button">MENU</button>
+            </div>
         </div>
     </div>
 
-    <script src="js/scripts.js"></script>
+    <!-- MODALE TERMINI E CONDIZIONI -->
+    <div id="terms-modal" class="modal modal-info" role="dialog" aria-modal="true" aria-labelledby="terms-title">
+        <div class="modal-box modal-text">
+            <h2 id="terms-title">📜 TERMINI E CONDIZIONI</h2>
+            <div class="legal">
+                <p class="legal-date">Ultimo aggiornamento: 29 novembre 2026</p>
 
+                <h3>1. Il servizio</h3>
+                <p>Go-Kart Arcade è un gioco gratuito per browser realizzato da Emanuele Mignano (emax83dev,
+                <a href="https://www.emax83dev.it" target="_blank" rel="noopener">www.emax83dev.it</a>).
+                Per qualsiasi domanda: <a href="mailto:admin@emax83dev.it">admin@emax83dev.it</a>.
+                Non richiede registrazione e può essere usato liberamente per scopi personali e non commerciali.</p>
+
+                <h3>2. Nessuna garanzia</h3>
+                <p>Il gioco è fornito "così com'è", senza garanzie di funzionamento continuo, assenza di errori
+                o compatibilità con ogni dispositivo. I record sono salvati solo nel tuo browser e possono andare
+                persi, ad esempio cancellando i dati di navigazione.</p>
+
+                <h3>3. Limitazione di responsabilità</h3>
+                <p>Nei limiti consentiti dalla legge, l'autore non è responsabile di danni diretti o indiretti
+                derivanti dall'uso o dall'impossibilità di usare il gioco.</p>
+
+                <h3>4. Nomi dei circuiti e marchi</h3>
+                <p>I nomi dei circuiti (Monza, Montecarlo, Catalunya, Suzuka, Interlagos, Gilles Villeneuve)
+                sono usati solo per indicare a quale tracciato si ispira ogni pista. Le sagome sono disegni
+                stilizzati. Il gioco non è affiliato, sponsorizzato o approvato da Formula 1, FIA, dai circuiti
+                o dai rispettivi proprietari; tutti i marchi appartengono ai legittimi titolari.</p>
+
+                <h3>5. Donazioni</h3>
+                <p>Le donazioni sono volontarie, non sono un acquisto e non danno diritto a contenuti,
+                vantaggi o servizi aggiuntivi. Il pagamento avviene interamente su PayPal, secondo i suoi
+                termini; l'autore non riceve né conserva i dati della tua carta o del tuo conto.</p>
+
+                <h3>6. Codice sorgente</h3>
+                <p>Il codice del gioco è distribuito con licenza MIT, come indicato nel repository.</p>
+
+                <h3>7. Modifiche e legge applicabile</h3>
+                <p>Questi termini possono essere aggiornati; la data in alto indica l'ultima versione.
+                Si applica la legge italiana, fatti salvi i diritti inderogabili del consumatore.</p>
+            </div>
+            <button class="btn btn-next modal-close" type="button">HO CAPITO</button>
+        </div>
+    </div>
+
+    <!-- MODALE PRIVACY POLICY -->
+    <div id="privacy-modal" class="modal modal-info" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+        <div class="modal-box modal-text">
+            <h2 id="privacy-title">🔒 PRIVACY POLICY</h2>
+            <div class="legal">
+                <p class="legal-date">Ultimo aggiornamento: 29 novembre 2026</p>
+
+                <h3>Titolare del trattamento</h3>
+                <p>Emanuele Mignano (emax83dev)<br>
+                Email: <a href="mailto:admin@emax83dev.it">admin@emax83dev.it</a><br>
+                Sito: <a href="https://www.emax83dev.it" target="_blank" rel="noopener">www.emax83dev.it</a></p>
+
+                <h3>Cosa NON raccogliamo</h3>
+                <p>Il gioco non richiede account, non chiede nome, email o altri dati personali e non usa
+                cookie di profilazione, strumenti di statistica o pubblicità.</p>
+
+                <h3>Dati salvati sul tuo dispositivo</h3>
+                <p>Per ricordare record e impostazioni il gioco usa lo spazio locale del browser
+                (<em>localStorage</em>): record assoluto, record per pista e preferenze audio. Questi dati
+                restano sul tuo dispositivo, non vengono inviati a nessuno e puoi cancellarli in qualsiasi
+                momento dalle impostazioni del browser. Sono strettamente necessari al funzionamento
+                e non richiedono consenso.</p>
+
+                <h3>Servizi di terze parti</h3>
+                <ul>
+                    <li><strong>Vercel</strong> (hosting): come ogni server web, registra dati tecnici delle
+                    richieste (indirizzo IP, tipo di browser, data e ora) per sicurezza e funzionamento.</li>
+                    <li><strong>PayPal</strong>: solo se scegli di donare, vieni portato sul sito PayPal, che
+                    tratta i dati del pagamento secondo la propria informativa.</li>
+                </ul>
+
+                <h3>Donazioni</h3>
+                <p>Se fai una donazione, PayPal comunica al titolare il nome, l'indirizzo email, l'importo e la data
+                della transazione. Questi dati servono solo a gestire la donazione e ad adempiere agli obblighi di
+                legge, non vengono usati per marketing né ceduti a terzi, e sono conservati per il tempo previsto
+                dalla normativa fiscale. Il titolare non riceve mai i dati della tua carta o del tuo conto.</p>
+
+                <h3>Basi giuridiche e conservazione</h3>
+                <ul>
+                    <li><strong>Log tecnici dell'hosting</strong>: legittimo interesse alla sicurezza e al corretto
+                    funzionamento del sito (art. 6.1.f GDPR); conservati da Vercel per il periodo indicato nelle sue
+                    policy.</li>
+                    <li><strong>Donazioni</strong>: esecuzione della transazione da te richiesta e obblighi di legge
+                    (art. 6.1.b e 6.1.c GDPR).</li>
+                    <li><strong>Dati nel tuo browser</strong>: restano sul tuo dispositivo finché non li cancelli.</li>
+                </ul>
+                <p>Questi fornitori possono trattare dati anche fuori dall'Unione Europea, con le garanzie
+                previste dal GDPR (ad esempio il Data Privacy Framework UE-USA o le clausole contrattuali standard).</p>
+
+                <h3>I tuoi diritti</h3>
+                <p>Ai sensi degli articoli 15-22 del Regolamento (UE) 2016/679 puoi chiedere accesso,
+                rettifica, cancellazione, limitazione e opposizione al trattamento, scrivendo a
+                <a href="mailto:admin@emax83dev.it">admin@emax83dev.it</a>. Puoi inoltre presentare reclamo al Garante per la protezione dei dati personali
+                (<a href="https://www.garanteprivacy.it" target="_blank" rel="noopener">www.garanteprivacy.it</a>).</p>
+            </div>
+            <button class="btn btn-next modal-close" type="button">HO CAPITO</button>
+        </div>
+    </div>
+
+    <!-- MODALE DONAZIONE -->
+    <div id="donate-modal" class="modal modal-info" role="dialog" aria-modal="true" aria-labelledby="donate-title">
+        <div class="modal-box">
+            <h2 id="donate-title">☕ OFFRIMI UN CAFFÈ</h2>
+            <p class="donate-text">Go-Kart Arcade è gratuito e senza pubblicità.<br>
+            Se ti diverte, puoi sostenere lo sviluppo di nuove piste con una piccola donazione.</p>
+            <div class="donate-options">
+                <a class="donate-btn" href="https://paypal.me/emax83dev/1" target="_blank" rel="noopener">
+                    <span class="donate-emoji">☕</span><span class="donate-amount">1 €</span><span class="donate-label">UN CAFFÈ</span>
+                </a>
+                <a class="donate-btn" href="https://paypal.me/emax83dev/2" target="_blank" rel="noopener">
+                    <span class="donate-emoji">🥐</span><span class="donate-amount">2 €</span><span class="donate-label">CAFFÈ E CORNETTO</span>
+                </a>
+            </div>
+            <p class="donate-note">Pagamento sicuro su PayPal. Si apre in una nuova scheda.</p>
+            <button class="btn btn-back modal-close" type="button">NO, GRAZIE</button>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
 </body>
 </html>
