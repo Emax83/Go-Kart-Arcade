@@ -383,6 +383,8 @@ export class Game {
         }
         this.state = 'pit';
         this.pit = { phase: 'in', t: 0, dur: 0, dmg0: 0, fuel0: 0 };
+        // il lampeggio dell'invulnerabilità si fermerebbe a metà durante la sosta: kart invisibile
+        this.invuln = 0;
         this.turbo = 0;
         this.spin = 0;
         this.vx = 0;
@@ -535,6 +537,7 @@ export class Game {
     }
 
     drawPitHud(ctx, f, font) {
+        f = Math.max(f, 16);
         const cw = this.cw;
         ctx.textAlign = 'center';
         if (this.pit) {
@@ -553,7 +556,7 @@ export class Game {
             ctx.fillStyle = '#22e6ff';
             ctx.fillText('🔧 BOX', cw / 2, y);
             const bar = (label, value, by, col) => {
-                ctx.font = font(f * 0.5);
+                ctx.font = font(Math.max(10, f * 0.55));
                 ctx.fillStyle = '#fff';
                 ctx.fillText(label, cw / 2, by);
                 ctx.fillStyle = 'rgba(255,255,255,0.15)';
@@ -570,7 +573,7 @@ export class Game {
             const urgent = this.damage > 25 || this.fuel < 6;
             const blink = Math.floor(performance.now() / 300) % 2 === 0;
             if (!urgent && !blink) return;
-            ctx.font = font(f * (urgent ? 0.8 : 0.6));
+            ctx.font = font(Math.max(urgent ? 11 : 10, f * (urgent ? 0.8 : 0.6)));
             const left = MAX_PITS - this.pitStops;
             const msg = urgent ? `BOX APERTO ▶ CORSIA DESTRA (${left}/${MAX_PITS})` : `BOX APERTO ▶ ${left}/${MAX_PITS}`;
             const y = this.ch * 0.5;
@@ -1373,10 +1376,25 @@ export class Game {
             ctx.fillRect(0, 0, cw, this.ch);
         }
 
-        // pannello superiore
-        const pad = f * 0.8;
-        const panelH = f * 5.5;
-        ctx.fillStyle = 'rgba(10,0,30,0.55)';
+        // pannello superiore: dimensioni minime assolute, leggibili anche su telefono
+        const label = Math.max(10, f * 0.7);
+        const big = Math.max(16, f * 1.25);
+        const small = Math.max(10, f * 0.65);
+        const pad = Math.max(8, f * 0.8);
+        const gap = Math.max(4, f * 0.35);
+        const wide = cw >= 600;
+        const y1 = pad;
+        const y2 = y1 + label + gap;
+        const y3 = y2 + big + gap;
+        const dh = small + 4;
+        const panelH = y3 + dh + pad + (wide ? small + gap : 0);
+        this.hudFont = font;
+        // il pulsante pausa (DOM) si posiziona sotto il pannello reale
+        if (this.hudH !== Math.ceil(panelH)) {
+            this.hudH = Math.ceil(panelH);
+            document.documentElement.style.setProperty('--hud-h', `${this.hudH}px`);
+        }
+        ctx.fillStyle = 'rgba(10,0,30,0.62)';
         ctx.fillRect(0, 0, cw, panelH);
         ctx.fillStyle = 'rgba(255,0,255,0.6)';
         ctx.fillRect(0, panelH, cw, 2);
@@ -1384,70 +1402,73 @@ export class Game {
         // sinistra: giro, distanza, tempo
         ctx.textAlign = 'left';
         ctx.fillStyle = '#80deea';
-        ctx.font = font(f * 0.7);
-        ctx.fillText(`GIRO ${this.lap}`, pad, pad);
+        ctx.font = font(label);
+        ctx.fillText(`GIRO ${this.lap}`, pad, y1);
         ctx.fillStyle = '#fff';
-        ctx.font = font(f * 1.25);
-        ctx.fillText(`${Math.floor(this.distance)}m`, pad, pad + f * 1.1);
-        ctx.fillStyle = '#b0bec5';
-        ctx.font = font(f * 0.65);
-        ctx.fillText(`${formatTime(this.time)} · BOX ${MAX_PITS - this.pitStops}`, pad, pad + f * 2.7);
+        ctx.font = font(big);
+        ctx.fillText(`${Math.floor(this.distance)}m`, pad, y2);
+        ctx.fillStyle = '#cfd8dc';
+        ctx.font = font(small);
+        ctx.fillText(formatTime(this.time), pad, y3 + 2);
 
         // destra: velocità, sorpassi
         ctx.textAlign = 'right';
         ctx.fillStyle = '#80deea';
-        ctx.font = font(f * 0.7);
-        ctx.fillText('KM/H', cw - pad, pad);
+        ctx.font = font(label);
+        ctx.fillText('KM/H', cw - pad, y1);
         ctx.fillStyle = this.turbo > 0 ? '#ffab40' : '#fff';
-        ctx.font = font(f * 1.25);
-        ctx.fillText(`${Math.floor(this.speed)}`, cw - pad, pad + f * 1.1);
-        ctx.fillStyle = '#b0bec5';
-        ctx.font = font(f * 0.65);
-        ctx.fillText(`SORPASSI ${this.overtakes}`, cw - pad, pad + f * 2.7);
+        ctx.font = font(big);
+        ctx.fillText(`${Math.floor(this.speed)}`, cw - pad, y2);
+        ctx.fillStyle = '#cfd8dc';
+        ctx.font = font(small);
+        ctx.fillText(`${wide ? 'SORPASSI' : 'SORP.'} ${this.overtakes}`, cw - pad, y3 + 2);
 
         // centro: carburante
         const cells = MAX_FUEL;
-        const barW = Math.min(cw * 0.34, 220);
+        const barW = Math.min(cw * 0.36, 240);
         const cellW = barW / cells;
         const bx = (cw - barW) / 2;
-        const by = pad + f * 1.2;
         ctx.textAlign = 'center';
-        ctx.font = font(f * 0.7);
+        ctx.font = font(label);
         const blink = this.fuel <= 2 && Math.floor(performance.now() / 250) % 2 === 0;
         ctx.fillStyle = blink ? '#ff1744' : '#80deea';
-        ctx.fillText(`FUEL ${this.fuel.toFixed(1)}L`, cw / 2, pad);
+        ctx.fillText(`FUEL ${this.fuel.toFixed(1)}L`, cw / 2, y1);
         const col = this.fuel <= 2 ? '#ff1744' : this.fuel <= 5 ? '#ffea00' : '#00e676';
         for (let i = 0; i < cells; i++) {
             const fill = clamp(this.fuel - i, 0, 1);
             ctx.fillStyle = 'rgba(255,255,255,0.12)';
-            ctx.fillRect(bx + i * cellW + 1, by, cellW - 2, f * 1.1);
+            ctx.fillRect(bx + i * cellW + 1, y2, cellW - 2, big);
             if (fill > 0) {
                 ctx.fillStyle = col;
-                ctx.fillRect(bx + i * cellW + 1, by, (cellW - 2) * fill, f * 1.1);
+                ctx.fillRect(bx + i * cellW + 1, y2, (cellW - 2) * fill, big);
             }
         }
         ctx.strokeStyle = 'rgba(255,255,255,0.7)';
         ctx.lineWidth = 1;
-        ctx.strokeRect(bx - 1.5, by - 1.5, barW + 3, f * 1.1 + 3);
+        ctx.strokeRect(bx - 1.5, y2 - 1.5, barW + 3, big + 3);
 
         // danni
-        const dy = by + f * 1.5;
-        const dh = f * 0.75;
         const dk = clamp(this.damage / 100, 0, 1);
         const dBlink = dk > 0.8 && Math.floor(performance.now() / 200) % 2 === 0;
         ctx.fillStyle = 'rgba(255,255,255,0.12)';
-        ctx.fillRect(bx, dy, barW, dh);
+        ctx.fillRect(bx, y3, barW, dh);
         const dcol = dk > 0.8 ? '#ff1744' : dk > 0.5 ? '#ff9100' : dk > 0.25 ? '#ffea00' : '#00e676';
         ctx.fillStyle = dBlink ? '#fff' : dcol;
-        ctx.fillRect(bx, dy, barW * dk, dh);
+        ctx.fillRect(bx, y3, barW * dk, dh);
         ctx.strokeStyle = 'rgba(255,255,255,0.7)';
-        ctx.strokeRect(bx - 1.5, dy - 1.5, barW + 3, dh + 3);
-        ctx.font = font(f * 0.5);
+        ctx.strokeRect(bx - 1.5, y3 - 1.5, barW + 3, dh + 3);
+        const dFont = Math.max(9, small * 0.9);
+        ctx.font = font(dFont);
+        ctx.fillStyle = '#000';
+        ctx.fillText(`DANNI ${Math.round(this.damage)}%`, cw / 2 + 1, y3 + (dh - dFont) / 2 + 1);
         ctx.fillStyle = '#fff';
-        ctx.fillText(`DANNI ${Math.round(this.damage)}%`, cw / 2, dy + (dh - f * 0.5) / 2 + 1);
-        ctx.fillStyle = '#ffd740';
-        ctx.font = font(f * 0.5);
-        ctx.fillText(`${this.track.name} · ${this.driver.name} #${this.kartSpec.number}`, cw / 2, dy + dh + f * 0.35);
+        ctx.fillText(`DANNI ${Math.round(this.damage)}%`, cw / 2, y3 + (dh - dFont) / 2);
+        // pista e pilota solo sugli schermi larghi: sul telefono non c'è spazio leggibile
+        if (wide) {
+            ctx.fillStyle = '#ffd740';
+            ctx.font = font(small);
+            ctx.fillText(`${this.track.name} · ${this.driver.name} #${this.kartSpec.number}`, cw / 2, y3 + dh + gap + 2);
+        }
 
         this.drawPitHud(ctx, f, font);
 
@@ -1455,7 +1476,7 @@ export class Game {
 
         // testi fluttuanti
         ctx.textAlign = 'center';
-        ctx.font = font(f * 0.8);
+        ctx.font = font(Math.max(12, f * 0.8));
         for (const t of this.texts) {
             ctx.globalAlpha = clamp(1 - t.t, 0, 1);
             ctx.fillStyle = '#000';
@@ -1470,7 +1491,7 @@ export class Game {
         if (this.banner) {
             const b = this.banner;
             const pop = Math.min(1, b.t * 6);
-            const size = f * 2.2 * (0.6 + 0.4 * pop);
+            const size = Math.max(22, f * 2.2) * (0.6 + 0.4 * pop);
             ctx.font = font(size);
             ctx.globalAlpha = this.state === 'over' ? 1 : clamp(2 - b.t, 0, 1);
             const y = this.ch * 0.36;
@@ -1482,9 +1503,9 @@ export class Game {
         }
 
         if (this.state === 'countdown') {
-            ctx.font = font(f * 0.6);
+            ctx.font = font(Math.max(10, f * 0.6));
             ctx.fillStyle = 'rgba(255,255,255,0.9)';
-            ctx.fillText(`${this.track.name} · GIRO ${(this.lapLen / 1000).toFixed(2)} KM`, cw / 2, this.ch * 0.22 + f * 4.2);
+            ctx.fillText(`${this.track.name} · GIRO ${(this.lapLen / 1000).toFixed(2)} KM`, cw / 2, this.ch * 0.22 + Math.max(f, 13) * 4.8);
             if (!('ontouchstart' in window)) {
                 ctx.fillText('← → STERZO · SPAZIO TURBO · P PAUSA', cw / 2, this.ch * 0.62);
             }
@@ -1517,9 +1538,19 @@ export class Game {
         ctx.lineWidth = 1;
         ctx.strokeRect(x + mx * k - r, y + my * k - r, r * 2, r * 2);
         ctx.globalAlpha = 1;
+        // soste ai box rimaste
+        const left = MAX_PITS - this.pitStops;
+        const fs = 10;
+        ctx.fillStyle = 'rgba(10,0,30,0.62)';
+        ctx.fillRect(x - 3, y + h + 3, w + 6, fs + 8);
+        ctx.font = this.hudFont ? this.hudFont(fs) : `${fs}px monospace`;
+        ctx.textAlign = 'left';
+        ctx.fillStyle = left > 0 ? '#22e6ff' : '#ff5252';
+        ctx.fillText(`BOX ${left}/${MAX_PITS}`, x + 2, y + h + 7);
     }
 
     drawLights(ctx, f) {
+        f = Math.max(f, 13);
         const r = f * 1.1;
         const gap = r * 0.6;
         const w = r * 6 + gap * 4;
