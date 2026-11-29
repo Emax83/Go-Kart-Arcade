@@ -533,7 +533,7 @@ h2 {
 
 .control-btn.pause {
     position: absolute;
-    top: calc(clamp(41px, 11vw, 83px) + 10px);
+    top: calc(var(--hud-h, 70px) + 8px);
     right: 10px;
     width: 44px;
     height: 44px;
