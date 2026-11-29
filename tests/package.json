@@ -1,0 +1,13 @@
+{
+  "name": "go-kart-arcade-tests",
+  "private": true,
+  "description": "Test end-to-end di Go-Kart Arcade (Playwright). Il sito resta statico: questa cartella non viene pubblicata.",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed --project=desktop"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
+}

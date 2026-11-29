@@ -190,9 +190,33 @@ rifornimento con durata proporzionale al lavoro, ripartenza.
 - **Avvio locale:** servono i file via HTTP (vedi *Esecuzione*).
 - **Debug:** aprendo `/?debug` la partita corrente è esposta come `window.__game` nella
   console (per esempio `__game.damage = 90` oppure `__game.distance = __game.lapLen - 300`).
-- **Test:** il gioco è stato verificato con Playwright (Chromium headless) su desktop,
-  iPhone SE e iPhone 13. Gli script di test **non sono ancora nel repository**: aggiungerli
-  (con un `package.json` e una GitHub Action) è il prossimo passo consigliato.
+
+### Test end-to-end
+
+I test usano **Playwright** e stanno in `tests/`, con un proprio `package.json`: il sito resta
+statico e la cartella non viene pubblicata (`.vercelignore`). Non serve avviare un server:
+i test intercettano le richieste del browser e servono i file direttamente dal disco.
+
+```bash
+cd tests
+npm ci
+npx playwright install chromium   # solo la prima volta
+npx playwright test               # 45 test su desktop, iPhone SE e iPhone 13
+```
+
+Cosa verificano:
+
+| File | Copertura |
+|---|---|
+| `home.spec.js` | Home, logo, font locale, **nessuna richiesta a domini esterni**, selezioni (6 kart, 6 piloti, 6 piste), modali, privacy e link PayPal |
+| `race.spec.js` | Avvio dopo il semaforo, game over per carburante e per danni, record per pista, box (riparazione, pieno, kart visibile dopo un urto), limite di 3 soste, pausa |
+| `layout.spec.js` | Regressioni grafiche su telefono: pulsanti audio, footer, pulsante pausa sotto l'HUD, comandi touch |
+
+### Integrazione continua
+
+La GitHub Action `.github/workflows/tests.yml` esegue tutti i test a ogni push su `main` e
+`test` e a ogni pull request. Se un test fallisce, il report con screenshot e trace è
+scaricabile dalla pagina del job (artifact `playwright-report`).
 
 ## 🎵 Audio
 🎵 music-01.mp3 – musica di sottofondo v.1, basso synth in 8-bit  

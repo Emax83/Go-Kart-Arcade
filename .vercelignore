@@ -1,0 +1,3 @@
+# Il sito è statico: test e configurazione CI non vanno pubblicati.
+tests
+.github
