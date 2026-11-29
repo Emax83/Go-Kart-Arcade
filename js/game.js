@@ -1,7 +1,19 @@
-// Motore di gioco: fixed timestep, rendering pixel-art a bassa risoluzione
-// scalato sul canvas principale, HUD disegnato ad alta risoluzione.
-// La strada viene disegnata dritta su un buffer e poi "piegata" a fasce
-// secondo la curvatura del circuito: collisioni e corsie restano lineari.
+/**
+ * game.js — motore di gioco (una istanza di Game per partita).
+ *
+ * Architettura
+ * - Loop a passo fisso: update() gira sempre a 60 Hz (STEP), render() a ogni frame
+ *   del browser. La velocità di gioco non dipende dalla frequenza dello schermo.
+ * - Due livelli di disegno: il mondo è disegnato in pixel art su un canvas piccolo
+ *   (this.low, W×H "pixel logici") e poi ingrandito senza smoothing sul canvas
+ *   visibile; l'HUD è disegnato sopra a piena risoluzione (testi nitidi).
+ * - Strada curva: cordoli, asfalto e oggetti a terra sono disegnati DRITTI su un
+ *   buffer (this.strip), poi copiati a fasce orizzontali spostate secondo la
+ *   curvatura del circuito (computeRowShift). Corsie e collisioni restano lineari.
+ * - Coordinate: gli oggetti in pista usano lx (0..ROAD_W, relativa alla strada) e y
+ *   (riga dello schermo, cresce verso il basso). screenX() converte in pixel logici.
+ * - Stati: 'countdown' → 'race' ⇄ 'pit' → 'over'.
+ */
 import {
     buildSprites, getKartFrames, KART_COLORS, DRIVERS, KART_W, KART_H, rand
 } from './sprites.js';
@@ -124,6 +136,7 @@ export class Game {
         this.baseY = Math.max(this.H * 0.55, this.baseY);
     }
 
+    /** Riporta la partita allo stato iniziale e popola scenario, linea di partenza e meteo. */
     reset() {
         this.state = 'countdown';
         this.countdown = 3.2;
@@ -185,6 +198,11 @@ export class Game {
         }
     }
 
+    /**
+     * Avvia il loop a passo fisso: il tempo reale si accumula in this.acc e viene
+     * consumato a fette di STEP (1/60 s). Il frame massimo è limitato a 0,1 s per non
+     * "teletrasportare" il kart dopo un cambio di scheda o un rallentamento.
+     */
     start() {
         this.running = true;
         this.paused = false;
@@ -208,21 +226,25 @@ export class Game {
         this.raf = requestAnimationFrame(loop);
     }
 
+    /** Pausa o ripresa; alla ripresa azzera il riferimento temporale per non accumulare il tempo passato in pausa. */
     setPaused(p) {
         this.paused = p;
         if (!p) this.last = performance.now();
     }
 
+    /** Ferma il loop e rimuove i listener: da chiamare quando si esce dalla partita. */
     destroy() {
         this.running = false;
         cancelAnimationFrame(this.raf);
         window.removeEventListener('resize', this.onResize);
     }
 
+    /** Giro corrente (da 1). */
     get lap() {
         return Math.floor(this.distance / this.lapLen) + 1;
     }
 
+    /** Curvatura normalizzata (-1..1) del tracciato a m metri dal via; positiva = curva a destra. */
     curvAtMeters(m) {
         return curvatureAt(this.geo, m / this.lapLen);
     }
@@ -391,6 +413,12 @@ export class Game {
         this.showBanner('BOX!', '#22e6ff');
     }
 
+    /**
+     * Macchina a stati della sosta ai box:
+     * 'in'   frenata e allineamento al centro della corsia box,
+     * 'stop' riparazione e rifornimento interpolati per p.dur secondi (meccanici a schermo),
+     * 'out'  ripartenza; sopra i 70 km/h si torna allo stato 'race' con 1,2 s di invulnerabilità.
+     */
     updatePit(dt) {
         const p = this.pit;
         this.time += dt;
@@ -536,6 +564,7 @@ export class Game {
         g.fillRect(lx - 2, ly - 11, 5, 4);
     }
 
+    /** Pannello di avanzamento durante la sosta, oppure l'avviso "BOX APERTO" quando la corsia box è in arrivo. */
     drawPitHud(ctx, f, font) {
         f = Math.max(f, 16);
         const cw = this.cw;
@@ -584,6 +613,10 @@ export class Game {
         }
     }
 
+    /**
+     * Fa scorrere verso il basso scenario, linee e decorazioni in base alla velocità,
+     * e genera nuove decorazioni e nuove "righe" di traffico in cima allo schermo.
+     */
     scrollWorld(dt) {
         const scroll = this.speed * KMH_TO_PX * dt;
         this.scroll = scroll;
@@ -629,6 +662,7 @@ export class Game {
         return w && w.side === side ? Math.min(this.sideW, w.from) : this.sideW;
     }
 
+    /** Estrae un tipo di decorazione secondo i pesi del tema della pista. */
     pickDecoKind() {
         const weights = this.theme.deco;
         const total = Object.values(weights).reduce((a, b) => a + b, 0);
@@ -640,6 +674,7 @@ export class Game {
         return 'bush';
     }
 
+    /** Crea una decorazione ai lati della pista; rispetta l'acqua e lo spazio disponibile. */
     spawnDeco(y) {
         const water = this.theme.water;
         // yacht in acqua
@@ -661,16 +696,23 @@ export class Game {
         this.decos.push({ kind, side, d, y, v });
     }
 
+    /** Lampioni sfalsati sui due lati (fanno luce di notte). */
     spawnLamps(y) {
         if (this.sideW < 8) return;
         this.decos.push({ kind: 'lamp', side: 0, d: 2, y });
         this.decos.push({ kind: 'lamp', side: 1, d: 2, y: y - 75 });
     }
 
+    /** True se in quella corsia c'è già qualcosa appena entrato dall'alto (evita sovrapposizioni). */
     laneBusyNearTop(lane) {
         return this.entities.some(e => e.lane === lane && e.y < 30);
     }
 
+    /**
+     * Genera una "riga" di ostacoli. Regola di equità: una corsia resta sempre libera
+     * ed è raggiungibile da quella libera della riga precedente (mai più di una corsia di
+     * distanza). Con la corsia box in arrivo, la corsia libera è forzata su PIT_LANE.
+     */
     spawnRow() {
         // una corsia sempre libera, raggiungibile da quella libera precedente
         const pitOpen = this.pitZone && !this.pitZone.checked;
@@ -699,6 +741,7 @@ export class Game {
         if (Math.random() < fuelP) this.spawnFuel(pf);
     }
 
+    /** Kart avversario: colore diverso da quello del giocatore, casco di uno dei piloti. */
     spawnOpponent(lane) {
         const colors = Object.values(KART_COLORS).filter(c => c !== this.playerColor);
         const body = colors[(Math.random() * colors.length) | 0];
@@ -713,10 +756,12 @@ export class Game {
         });
     }
 
+    /** Macchia d'olio: fa girare il kart e aggiunge danni. */
     spawnOil(lane) {
         this.entities.push({ type: 'oil', lane, lx: laneCenter(lane) + rand(-6, 6), y: -20, used: false });
     }
 
+    /** Bidone di carburante (+1 L). */
     spawnFuel(lane) {
         if (this.laneBusyNearTop(lane)) return;
         this.entities.push({ type: 'fuel', lane, lx: laneCenter(lane), y: -24, t: 0 });
@@ -782,6 +827,10 @@ export class Game {
         this.entities = this.entities.filter(e => !e.dead && e.y < this.H + 40 && e.y > -90);
     }
 
+    /**
+     * IA degli avversari: seguono la corsia e, dal primo km, ogni tanto la cambiano
+     * con la freccia. Mai a ridosso del giocatore e mai chiudendo tutte e tre le corsie.
+     */
     updateAI(e, dt, py) {
         const tx = laneCenter(e.lane);
         const step = 45 * dt;
@@ -810,6 +859,7 @@ export class Game {
         e.blink = 0.7;
     }
 
+    /** Urto con un avversario: l'avversario viene sbalzato, il giocatore rallenta, prende danni e diventa invulnerabile per 1,3 s. */
     crash(e) {
         const side = Math.sign(e.lx - this.lx) || 1;
         e.knocked = true;
@@ -828,6 +878,7 @@ export class Game {
         this.floatText(`+${DMG_CRASH}% DANNI`, this.lx, this.baseY - 18, '#ff5252');
     }
 
+    /** Fine partita ('fuel' o 'damage'); onGameOver viene chiamato dopo 1,6 s di rallentamento. */
     endGame(reason = 'fuel') {
         if (this.state === 'over') return;
         this.state = 'over';
@@ -848,6 +899,7 @@ export class Game {
         this.shakeT = Math.max(this.shakeT, t);
     }
 
+    /** Esplosione di particelle (scintille, fumo, raccolta carburante). */
     burst(x, y, colors, n, speed, smoke = false) {
         for (let i = 0; i < n; i++) {
             const a = Math.random() * Math.PI * 2;
@@ -861,6 +913,7 @@ export class Game {
         }
     }
 
+    /** Effetti continui del kart: scarico, fumo da danni, spruzzi sul bagnato, fiamma del turbo, polvere sul cordolo, segni del testacoda. */
     emitKartFx(dt) {
         const y = this.baseY + this.lift;
         const x = this.screenX(this.lx, y);
@@ -901,6 +954,7 @@ export class Game {
         }
     }
 
+    /** Avanza le particelle; quelle "a terra" scorrono con la strada. Massimo 500 per non pesare sui telefoni. */
     updateParticles(dt) {
         const scroll = this.scroll || 0;
         for (const p of this.particles) {
@@ -913,6 +967,7 @@ export class Game {
         if (this.shakeT > 0) this.shakeT -= dt;
     }
 
+    /** Pioggia (Spa e simili) o petali di ciliegio (Suzuka). */
     updateWeather(dt) {
         if (!this.weather.length) return;
         const scroll = this.scroll || 0;
@@ -931,14 +986,17 @@ export class Game {
         }
     }
 
+    /** Testo che sale e svanisce sopra il kart (+1L, SFIORATO!, danni...). */
     floatText(text, lx, y, color) {
         this.texts.push({ text, x: this.screenX(lx, y), y, t: 0, color });
     }
 
+    /** Scritta grande al centro (GO!, GIRO 2, BOX!, fine gara). */
     showBanner(text, color) {
         this.banner = { text, color, t: 0 };
     }
 
+    /** Aggiorna testi fluttuanti e banner; mostra "GIRO n" quando il kart supera il traguardo. */
     updateTexts(dt) {
         for (const t of this.texts) { t.t += dt; t.y -= 20 * dt; }
         this.texts = this.texts.filter(t => t.t < 1);
@@ -983,11 +1041,13 @@ export class Game {
         }
     }
 
+    /** Spostamento orizzontale della strada alla riga y dello schermo (vedi computeRowShift). */
     shiftAt(y) {
         const i = clamp(Math.round(y), 0, this.H);
         return this.rowShift[i];
     }
 
+    /** Converte una posizione relativa alla strada (lx) nella x in pixel logici, curva compresa. */
     screenX(lx, y) {
         return this.roadX + lx + this.shiftAt(y);
     }
@@ -1000,6 +1060,7 @@ export class Game {
         return { night, warm: Math.min(1, warm) };
     }
 
+    /** x in pixel logici di una decorazione larga w: lato sinistro o destro, distanza dal cordolo, curva. */
     decoX(d, w) {
         const sh = this.shiftAt(d.y + (d.kind === 'stand' ? 45 : 8));
         return (d.side === 0
@@ -1007,6 +1068,11 @@ export class Game {
             : this.roadX + ROAD_W + KERB_W + d.d) + sh;
     }
 
+    /**
+     * Disegno di un frame, dal fondo verso l'alto:
+     * terreno → acqua → decorazioni → strada curva → particelle a terra → kart (ordinati per y)
+     * → meccanici → particelle in aria → meteo → luce (pioggia, tramonto, notte) → canvas visibile → HUD.
+     */
     render() {
         const g = this.g;
         const { W, H, roadX, S } = this;
@@ -1134,6 +1200,7 @@ export class Game {
         }
     }
 
+    /** Fiume, lago o porto su un lato, a fasce che seguono la curva della strada, con riva e onde animate. */
     drawWater(g) {
         const w = this.theme.water;
         const H = this.H;
@@ -1169,6 +1236,7 @@ export class Game {
         }
     }
 
+    /** Disegna una decorazione (alberi, edifici, yacht, gomme, balle di fieno, tribune, lampioni). */
     drawDeco(g, d) {
         const y = Math.floor(d.y);
         const S = this.S;
@@ -1241,6 +1309,7 @@ export class Game {
         }
     }
 
+    /** Linea a scacchi del traguardo sul buffer della strada. */
     drawCheckered(g, y) {
         const sq = 5;
         for (let r = 0; r < 2; r++) {
@@ -1251,6 +1320,7 @@ export class Game {
         }
     }
 
+    /** Kart con ombra, rotazione (sterzo, testacoda, urto) e freccia per il cambio corsia. */
     drawKart(g, frame, x, y, rot, blinkDir) {
         const rx = Math.round(x);
         const ry = Math.round(y);
@@ -1273,6 +1343,7 @@ export class Game {
         }
     }
 
+    /** Particelle a terra (sotto i kart) o in aria (sopra i kart), con dissolvenza. */
     drawParticles(g, ground) {
         for (const p of this.particles) {
             if (!!p.ground !== ground) continue;
@@ -1284,6 +1355,7 @@ export class Game {
         g.globalAlpha = 1;
     }
 
+    /** Gocce di pioggia o petali. */
     drawWeather(g) {
         if (!this.weather.length) return;
         if (this.theme.rain) {
@@ -1300,6 +1372,11 @@ export class Game {
         }
     }
 
+    /**
+     * Notte: un canvas di luce viene riempito di buio e "bucato" (destination-out)
+     * con gradienti radiali in corrispondenza di fari, lampioni e bidoni, poi steso sul mondo.
+     * Le luci posteriori rosse sono disegnate dopo, quindi restano sempre accese.
+     */
     drawNight(g, night, karts, py) {
         const lg = this.lg;
         const { W, H } = this;
@@ -1341,6 +1418,7 @@ export class Game {
         g.fillRect(Math.round(px) + 3, Math.round(py) + 8, 2, 1);
     }
 
+    /** Copia il canvas pixel art su quello visibile, ingrandito senza smoothing, applicando lo scuotimento dello schermo. */
     present() {
         const ctx = this.ctx;
         ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -1512,6 +1590,7 @@ export class Game {
         }
     }
 
+    /** Minimappa del circuito con la posizione del kart (frazione del giro) e le soste ai box rimaste. */
     drawMinimap(ctx, panelH) {
         const mm = this.minimap;
         // sugli schermi stretti la minimappa copre la strada: più piccola e trasparente
@@ -1549,6 +1628,7 @@ export class Game {
         ctx.fillText(`BOX ${left}/${MAX_PITS}`, x + 2, y + h + 7);
     }
 
+    /** Semaforo di partenza: tre luci rosse una alla volta, poi verde. */
     drawLights(ctx, f) {
         f = Math.max(f, 13);
         const r = f * 1.1;

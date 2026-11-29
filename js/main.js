@@ -1,3 +1,11 @@
+/**
+ * main.js — punto di ingresso dell'applicazione.
+ *
+ * Gestisce tutto ciò che sta fuori dalla gara: schermate (home → kart → pilota →
+ * pista → gioco), modali (pausa, game over, termini, privacy, donazione), input da
+ * tastiera e touch, impostazioni audio e record. Crea una nuova istanza di Game a
+ * ogni partita e la distrugge all'uscita.
+ */
 import { Game } from './game.js';
 import { audio } from './audio.js';
 import { getRecord, saveRecord, formatTime } from './storage.js';

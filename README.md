@@ -2,7 +2,7 @@
 
 Un gioco arcade di corse go-kart in stile retrò anni ’80, creato con HTML5, CSS3 e JavaScript vanilla.
 
-![Go-Kart Arcade](https://img.shields.io/badge/version-1.0.0-brightgreen)
+![Go-Kart Arcade](https://img.shields.io/badge/version-2.0.0-brightgreen)
 ![License](https://img.shields.io/badge/license-MIT-blue)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
@@ -109,27 +109,90 @@ python -m http.server 8000
 
 Su Vercel il deploy è statico, senza build.
 
-## 📂 Struttura
+## 🧰 Stack tecnologico
+
+| Livello | Tecnologia | Note |
+|---|---|---|
+| Linguaggio | **JavaScript vanilla (ES2020+)** | Moduli ES nativi (`<script type="module">`), nessun framework |
+| Rendering | **HTML5 Canvas 2D** | Mondo in pixel art a bassa risoluzione, HUD a piena risoluzione |
+| Interfaccia | **HTML5 + CSS3** | Schermate e modali nel DOM; Grid, Flexbox, `clamp()`, `dvh`, variabili CSS |
+| Grafica | **Generata via codice** | Kart, caschi, alberi, edifici, yacht, mappe dei circuiti: nessuna immagine disegnata a mano |
+| Font | **Press Start 2P** (SIL OFL 1.1) | Ospitato in `fonts/` in formato WOFF2, nessuna richiesta a Google Fonts |
+| Audio | **HTMLAudioElement** | Effetti WAV, musiche MP3 chiptune caricate solo se attivate |
+| Input | **Pointer Events + tastiera** | Un solo modello per mouse, touch e penna; `pointercancel` gestito |
+| Persistenza | **localStorage** | Record (assoluto e per pista) e impostazioni audio |
+| Hosting | **Vercel** (sito statico) | Nessuna build: i file sono serviti così come sono |
+| Dipendenze | **Nessuna** | Niente `package.json`, niente bundler |
+
+## 🏗️ Architettura
 
 ```
-├── index.html          # Schermate e modali
-├── css/style.css       # Stile
-├── js/main.js          # Schermate, selezione, input, ciclo di vita della partita
-├── js/game.js          # Motore: loop a passo fisso, logica, rendering, HUD
-├── js/tracks.js        # Piste: sagome, temi, curvatura, mappe pixel art
-├── js/sprites.js       # Sprite pixel art generati via codice
-├── js/audio.js         # Effetti e musica (caricata solo se serve)
-├── js/storage.js       # Record e impostazioni (localStorage)
-├── sounds/             # Effetti e musiche chiptune
-└── images/             # Kart e caschi per i menu, icone
+index.html          Schermate (home, kart, pilota, pista, gioco) e modali
+css/style.css       Stile retrò neon, layout responsive, font locale
+fonts/              Press Start 2P (WOFF2) e licenza OFL
+js/
+├── main.js         Ingresso: schermate, selezioni, input, audio UI, ciclo di vita della partita
+├── game.js         Motore (classe Game): loop, fisica, IA, danni, box, rendering, HUD
+├── tracks.js       Circuiti: sagome, temi, spline, curvatura, mappe pixel art
+├── sprites.js      Sprite generati via codice e caschi dei piloti
+├── audio.js        Effetti sovrapponibili e musica caricata solo quando serve
+└── storage.js      Record e impostazioni in localStorage
+sounds/             Effetti e musiche chiptune
+images/             Kart per i menu, logo e icone
 ```
 
-## 🛠️ Note tecniche
+Flusso: `main.js` gestisce le schermate e, al via, crea un `new Game({...})` con kart,
+pilota e pista scelti. La partita comunica con l'esterno solo tramite la callback
+`onGameOver(stats)`; all'uscita `main.js` chiama `game.destroy()`.
 
-- **Loop a passo fisso (60 Hz)**: stessa velocità di gioco su schermi a 60, 120 o 144 Hz
-- **Rendering a due livelli**: il mondo è disegnato in pixel art su un canvas piccolo e scalato senza smoothing; l'HUD è disegnato a piena risoluzione
-- **Strada curva**: la strada è disegnata dritta su un buffer e poi traslata a fasce di 2px secondo la curvatura del tracciato, così corsie e collisioni restano lineari
-- Nessuna dipendenza esterna: il font *Press Start 2P* (licenza SIL OFL 1.1) è ospitato in `fonts/`, quindi nessuna richiesta a Google Fonts
+## 🔬 Come funziona
+
+**Loop a passo fisso.** `update()` gira sempre a 60 Hz: il tempo reale si accumula e
+viene consumato a fette di 1/60 s, mentre `render()` disegna a ogni frame del browser.
+La velocità di gioco è identica su schermi a 60, 120 o 144 Hz.
+
+**Pixel art a due livelli.** Il mondo è disegnato su un canvas piccolo (circa 150×320
+pixel logici su telefono) e ingrandito senza smoothing (`imageSmoothingEnabled = false`).
+L'HUD è disegnato sopra a piena risoluzione, così i testi restano nitidi.
+
+**Sprite come mappe di caratteri.** Ogni sprite è una griglia di lettere, una per pixel:
+
+```js
+'..KBBHHHHHHBBK..',   // K = contorno, B = carrozzeria, H = casco
+'..KBBTTLTTTBBK..',   // T = banda del casco, L = riflesso
+```
+
+La stessa mappa con tavolozze diverse dà tutti i kart e tutti i caschi. Ogni sprite
+viene disegnato una volta su un canvas offscreen e poi riutilizzato.
+
+**Strada curva su un gioco a scorrimento verticale.** Cordoli, asfalto e oggetti a terra
+sono disegnati dritti su un buffer, poi copiati a fasce orizzontali di 2 px, ognuna
+spostata di lato. Lo spostamento si ottiene integrando due volte la curvatura del
+circuito (curvatura → direzione → spostamento), riga per riga dal kart verso l'alto.
+Corsie e collisioni restano lineari; la forza centrifuga spinge il kart verso l'esterno.
+
+**Circuiti.** Le sagome sono ricalcate a mano dalle mappe ufficiali e levigate con una
+spline **Catmull-Rom centripeta**, che non crea anelli nelle chicane strette. Dagli angoli
+di svolta si ricava una tabella di curvatura (1024 campioni per giro) letta dal motore.
+
+**Traffico equo.** Gli ostacoli arrivano a "righe": una corsia resta sempre libera ed è
+raggiungibile da quella libera della riga precedente; gli avversari non cambiano corsia
+a ridosso del giocatore e non chiudono mai tutte e tre le corsie.
+
+**Notte.** Un secondo canvas viene riempito di buio e "bucato" (`destination-out`) con
+gradienti radiali in corrispondenza di fari, lampioni e bidoni, poi steso sul mondo.
+
+**Box.** Macchina a stati `in → stop → out`: frenata e allineamento, riparazione e
+rifornimento con durata proporzionale al lavoro, ripartenza.
+
+## 🧪 Sviluppo e test
+
+- **Avvio locale:** servono i file via HTTP (vedi *Esecuzione*).
+- **Debug:** aprendo `/?debug` la partita corrente è esposta come `window.__game` nella
+  console (per esempio `__game.damage = 90` oppure `__game.distance = __game.lapLen - 300`).
+- **Test:** il gioco è stato verificato con Playwright (Chromium headless) su desktop,
+  iPhone SE e iPhone 13. Gli script di test **non sono ancora nel repository**: aggiungerli
+  (con un `package.json` e una GitHub Action) è il prossimo passo consigliato.
 
 ## 🎵 Audio
 🎵 music-01.mp3 – musica di sottofondo v.1, basso synth in 8-bit  

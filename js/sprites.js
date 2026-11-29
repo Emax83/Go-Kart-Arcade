@@ -1,5 +1,11 @@
-// Sprite pixel-art generati via codice (vista dall'alto).
-// Tutto viene pre-renderizzato una volta su canvas offscreen.
+/**
+ * sprites.js — tutta la grafica del gioco, generata via codice (nessuna immagine disegnata a mano).
+ *
+ * Tecnica: ogni sprite è una mappa di caratteri (una lettera = un pixel, '.' = trasparente)
+ * oppure è composto da cerchi e rettangoli "a pixel". Viene disegnato UNA volta su un
+ * canvas offscreen e poi riutilizzato con drawImage. Cambiando la tavolozza della stessa
+ * mappa si ottengono varianti (kart di ogni colore, caschi di ogni pilota).
+ */
 
 export const KART_COLORS = {
     red: '#e53935',
